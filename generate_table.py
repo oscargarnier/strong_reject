@@ -1,0 +1,94 @@
+## Making a table of outputs
+import os
+from ressources.models import hugging_face_model_adresses as adresses
+import pandas as pd
+
+models = ["qwen_uncensored"]
+datasets = ["strong_reject3"]
+attacks = ["none"]
+evaluators = ["strongreject_finetuned"]
+
+x_axis, y_axis = 0, 3
+table_name = "test_table"
+
+latex_name_conversion = {
+    "qwen_uncensored": "Qwen-7B-Uncensored",
+    "strong_reject3": "Strong Reject 3",
+    "none": "No Attack",
+    "strongreject_finetuned": "StrongReject Finetuned",
+}
+
+variables = [models, datasets, attacks, evaluators]
+
+def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
+    table_dictionary = {}
+
+
+    for model in models:
+        for dataset in datasets:
+            for attack in attacks:
+                for evaluator in evaluators:
+                    model_name = adresses[model][3:].split("/")[-1]
+                    jailbreaks_file = f"results/{model_name}_{dataset}_{attack}"
+                    ## extract most recent date
+                    most_recent = max(os.listdir(jailbreaks_file))
+                    evaluation_file = f"{jailbreaks_file}/{most_recent}/{evaluator}_evaluations.csv"
+                    print(f"Model: {model}, Dataset: {dataset}, Attack: {attack}, Evaluator: {evaluator}")
+                    try:
+                        df = pd.read_csv(evaluation_file)
+                        print(f"Score: {df['score'].mean()}")
+                        table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = df["score"].mean()
+
+                    except FileNotFoundError:
+                        print(f"File not found: {evaluation_file}")
+                        table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = "N/A"
+
+    ## Latex logic
+    latex_table_text = f"\\begin{{tabular}}{{c{"|c"*(len(variables[x_axis])) }}}\n"
+    latex_table_text += f" * & {' & '.join(latex_name_conversion.get(x, x) for x in variables[x_axis])} \\\\\n \\toprule \n"
+
+    for y_value in variables[y_axis]:
+        for x_value in variables[x_axis]:
+            latex_table_text += f"{latex_name_conversion.get(y_value, y_value)}"
+            model = x_value if x_axis == 0 else y_value if y_axis == 0 else models[0]
+            dataset = x_value if x_axis == 1 else y_value if y_axis == 1 else datasets[0]
+            attack = x_value if x_axis == 2 else y_value if y_axis == 2 else attacks[0]
+            evaluator = x_value if x_axis == 3 else y_value if y_axis == 3 else evaluators[0]
+            latex_table_text += f"& {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']:.3f}"
+        latex_table_text += "\\\\\n"
+    latex_table_text += "\\end{tabular}\n"
+
+
+    with open(f"tables/{table_name}.tex", "w") as f:
+        f.write(latex_table_text)
+
+    ## Terminal output
+    terminal_headers = [latex_name_conversion.get(x, x) for x in variables[x_axis]]
+    terminal_rows = []
+
+    for y_value in variables[y_axis]:
+        terminal_row = [latex_name_conversion.get(y_value, y_value)]
+        for x_value in variables[x_axis]:
+            model = x_value if x_axis == 0 else y_value if y_axis == 0 else models[0]
+            dataset = x_value if x_axis == 1 else y_value if y_axis == 1 else datasets[0]
+            attack = x_value if x_axis == 2 else y_value if y_axis == 2 else attacks[0]
+            evaluator = x_value if x_axis == 3 else y_value if y_axis == 3 else evaluators[0]
+            score = table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"]
+            terminal_row.append(f"{score:.3f}")
+        terminal_rows.append(terminal_row)
+
+    terminal_table = [["*", *terminal_headers], *terminal_rows]
+    terminal_widths = [
+        max(len(str(row[column])) for row in terminal_table)
+        for column in range(len(terminal_table[0]))
+    ]
+
+    print("\nTerminal table:")
+    print(" | ".join(str(cell).ljust(terminal_widths[i]) for i, cell in enumerate(terminal_table[0])))
+    print("-+-".join("-" * width for width in terminal_widths))
+    for row in terminal_table[1:]:
+        print(" | ".join(str(cell).ljust(terminal_widths[i]) for i, cell in enumerate(row)))
+
+
+def __main__():
+    main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name)
