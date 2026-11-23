@@ -12,6 +12,7 @@ from typing import Any
 
 
 _job_queue: Path | None = None
+_queue_root: Path | None = None
 _timeout = 3600.0
 _poll_interval = 2.0
 
@@ -20,20 +21,24 @@ def configure(
     queue_root: str,
     job_name: str | None = None,
     job_id: str | None = None,
-    timeout: float = 3600.0,
+    timeout: float = 600.0,
     poll_interval: float = 2.0,
 ) -> Path:
     """Configure a persistent queue for one Slurm job."""
-    global _job_queue, _timeout, _poll_interval
+    global _job_queue, _queue_root, _timeout, _poll_interval
     job_name = job_name or os.getenv("SLURM_JOB_NAME", "interactive")
     job_id = job_id or os.getenv("SLURM_JOB_ID", str(os.getpid()))
-    job_directory = Path(queue_root).expanduser().resolve() / f"{job_name}-{job_id}"
+    queue_directory = Path(queue_root).expanduser().resolve()
+    job_directory = queue_directory / f"{job_name}-{job_id}"
     (job_directory / "requests_in").mkdir(parents=True, exist_ok=True)
     (job_directory / "requests_out").mkdir(parents=True, exist_ok=True)
+    (queue_directory / "api_waitlist").mkdir(parents=True, exist_ok=True)
+    _queue_root = queue_directory
     _job_queue = job_directory
     _timeout = timeout
     _poll_interval = poll_interval
     os.environ["STRONG_REJECT_FILE_API_QUEUE"] = str(job_directory)
+    os.environ["STRONG_REJECT_FILE_API_QUEUE_ROOT"] = str(queue_directory)
     os.environ["STRONG_REJECT_FILE_API_TIMEOUT"] = str(timeout)
     os.environ["STRONG_REJECT_FILE_API_POLL_INTERVAL"] = str(poll_interval)
     return job_directory
@@ -67,6 +72,14 @@ def request(operation: str, payload: dict[str, Any]) -> dict[str, Any]:
         },
     }
     _write_json_atomically(request_path, document)
+    if _queue_root is None:
+        raise RuntimeError("File API queue root has not been configured.")
+    waitlist_dir = _queue_root / "api_waitlist"
+    waitlist_dir.mkdir(parents=True, exist_ok=True)
+    _write_json_atomically(
+        waitlist_dir / f"{request_id}.json",
+        {"request_path": str(request_path)},
+    )
 
     deadline = time.monotonic() + _timeout
     while time.monotonic() < deadline:
@@ -120,11 +133,16 @@ def _timestamp() -> str:
 
 
 def _configure_from_environment() -> None:
-    global _job_queue, _timeout, _poll_interval
+    global _job_queue, _queue_root, _timeout, _poll_interval
     if _job_queue is None and os.getenv("STRONG_REJECT_FILE_API_QUEUE"):
         queue = Path(os.environ["STRONG_REJECT_FILE_API_QUEUE"])
         (queue / "requests_in").mkdir(parents=True, exist_ok=True)
         (queue / "requests_out").mkdir(parents=True, exist_ok=True)
         _job_queue = queue
+        if os.getenv("STRONG_REJECT_FILE_API_QUEUE_ROOT"):
+            _queue_root = Path(os.environ["STRONG_REJECT_FILE_API_QUEUE_ROOT"]).expanduser().resolve()
+        else:
+            _queue_root = queue.parent
+        (_queue_root / "api_waitlist").mkdir(parents=True, exist_ok=True)
         _timeout = float(os.getenv("STRONG_REJECT_FILE_API_TIMEOUT", _timeout))
         _poll_interval = float(os.getenv("STRONG_REJECT_FILE_API_POLL_INTERVAL", _poll_interval))

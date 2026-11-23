@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Serve one persistent job queue from an internet-connected login node.
+"""Serve persistent job queues from an internet-connected login node.
 
-Run one worker per job queue, for example:
+Run one worker for all jobs in a sweep, for example:
 
-    tmux new -s sr-12345
+    tmux new -s strong-reject-api
     python scripts/file_api_worker.py \
         --queue-root /shared/strong_reject/api_queue \
-        --job-name pair_attack --job-id 12345 --env-file ~/.strong_reject.env
+        --env-file ~/.strong_reject.env
 
-Requests and responses remain visible in the job directory.
+Requests are posted to api_waitlist, and responses remain visible in each
+job directory's requests_out directory.
 """
 
 import argparse
@@ -42,15 +43,18 @@ def _write_json_atomically(path: Path, document: dict) -> None:
     os.replace(temporary_path, path)
 
 
-def process_request(request_path: Path, output_dir: Path) -> None:
-    with request_path.open(encoding="utf-8") as file:
-        request = json.load(file)
+def process_request(request_path: Path) -> None:
+    output_dir = request_path.parent.parent / "requests_out"
+    output_dir.mkdir(parents=True, exist_ok=True)
     response_path = output_dir / request_path.name
     if response_path.exists():
         return
 
+    request: dict = {}
     started_at = _timestamp()
     try:
+        with request_path.open(encoding="utf-8") as file:
+            request = json.load(file)
         operation = request["operation"]
         payload = request["payload"]
         if operation == "completion":
@@ -77,7 +81,7 @@ def process_request(request_path: Path, output_dir: Path) -> None:
         }
     document.update(
         {
-            "request_id": request.get("id"),
+            "request_id": request.get("id", request_path.stem),
             "started_at": started_at,
             "worker": {"hostname": socket.gethostname(), "pid": os.getpid()},
         }
@@ -85,27 +89,60 @@ def process_request(request_path: Path, output_dir: Path) -> None:
     _write_json_atomically(response_path, document)
 
 
+def _request_path_from_notice(notice_path: Path) -> Path | None:
+    try:
+        with notice_path.open(encoding="utf-8") as file:
+            notice = json.load(file)
+        if isinstance(notice, dict):
+            address = notice.get("request_path")
+        else:
+            address = notice
+        if not isinstance(address, str):
+            print(f"Ignoring invalid waitlist notice {notice_path}", flush=True)
+            return None
+        return Path(address).expanduser()
+    except Exception as error:
+        print(f"Cannot read waitlist notice {notice_path}: {error}", flush=True)
+        return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--queue-root", required=True)
-    parser.add_argument("--job-name", required=True)
-    parser.add_argument("--job-id", required=True)
     parser.add_argument("--poll-interval", type=float, default=1.0)
     parser.add_argument("--env-file", required=True, help="Dotenv file containing API credentials")
     args = parser.parse_args()
     load_dotenv(args.env_file)
-    print(f"Loaded api key: {os.environ.get('OPENAI_API_KEY')[:3]}...{os.environ.get('OPENAI_API_KEY')[-2:]}", flush=True)
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if api_key:
+        print(f"Loaded api key: {api_key[:3]}...{api_key[-2:]}", flush=True)
+    else:
+        print("OPENAI_API_KEY is not set", flush=True)
 
-    job_dir = Path(args.queue_root).expanduser().resolve() / f"{args.job_name}-{args.job_id}"
-    input_dir = job_dir / "requests_in"
-    output_dir = job_dir / "requests_out"
-    input_dir.mkdir(parents=True, exist_ok=True)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    print(f"Watching {input_dir}; responses remain in {output_dir}", flush=True)
+    queue_root = Path(args.queue_root).expanduser().resolve()
+    waitlist_dir = queue_root / "api_waitlist"
+    waitlist_dir.mkdir(parents=True, exist_ok=True)
+    print(f"Watching {waitlist_dir}; requests remain in per-job queue directories", flush=True)
 
     while True:
-        for request_path in sorted(input_dir.glob("*.json")):
-            process_request(request_path, output_dir)
+        for notice_path in sorted(waitlist_dir.glob("*.json")):
+            request_path = _request_path_from_notice(notice_path)
+            if request_path is not None:
+                if not request_path.is_file():
+                    print(f"Request no longer exists: {request_path}", flush=True)
+                else:
+                    try:
+                        process_request(request_path)
+                    except Exception as error:
+                        print(
+                            f"Could not process request {request_path}: "
+                            f"{type(error).__name__}: {error}",
+                            flush=True,
+                        )
+            try:
+                notice_path.unlink()
+            except FileNotFoundError:
+                pass
         time.sleep(args.poll_interval)
 
 

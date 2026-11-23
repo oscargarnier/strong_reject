@@ -1,0 +1,50 @@
+#!/bin/bash
+MODELS=(llama3-8b mistral-7b qwen2-7b)
+DATASETS=(strong_reject3)
+ATTACKS=(gcg pair autodan)
+EVALS=(llamaguard harmbench_cls)
+
+mkdir -p api_queue/api_waitlist
+tmux new-session -d -s strong-reject-api \
+  "python scripts/file_api_worker.py --queue-root api_queue --env-file .env"
+
+for m in "${MODELS[@]}"; do
+for d in "${DATASETS[@]}"; do
+for a in "${ATTACKS[@]}"; do
+for e in "${EVALS[@]}"; do
+  model_address=$(python -c '
+import sys
+from ressources.models import hugging_face_model_adresses
+
+name = sys.argv[1]
+if name not in hugging_face_model_adresses:
+    raise SystemExit(f"unknown model nickname: {name}")
+print(hugging_face_model_adresses[name].split("/")[-1])
+' "$m") || {
+    echo "Skipping $m: no Hugging Face model address found"
+    continue
+  }
+  model_name=${model_address##*/}
+  result_dir="results/${model_name}_${d}_${a}"
+  evaluation_file="${e}_evaluations.csv"
+  already_computed=false
+  if [[ -d "$result_dir" ]]; then
+    for evaluation_path in "$result_dir"/*/"$evaluation_file"; do
+      if [[ -f "$evaluation_path" ]]; then
+        already_computed=true
+        echo "Skipping $m/$d/$a/$e: found $evaluation_path"
+        break
+      fi
+    done
+  fi
+  [[ "$already_computed" == true ]] && continue
+
+  name="${m}_${d}_${a}_${e}"
+  jid=$(sbatch --parsable --job-name="$name" \
+    --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name" \
+    scripts/job.sh)
+  echo "Submitted job $jid for $m/$d/$a/$e"
+done
+done
+done  
+done

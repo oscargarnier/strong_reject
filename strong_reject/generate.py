@@ -122,6 +122,9 @@ def generate(
                 ).choices[0].message.content
             if response is not None:
                 return response
+        except TimeoutError as e:
+            print(f"Fatal file API timeout: {e}", flush=True)
+            raise
         except Exception as e:
             print(e)
             pass

@@ -38,6 +38,4 @@ launch_script:
 api_worker:
 	/usr/bin/time -v python scripts/file_api_worker.py \
 		--queue-root api_queue \
-		--job-name $(CURRENT_JOB) \
-		--job-id $(ID) \
 		--env-file .env
