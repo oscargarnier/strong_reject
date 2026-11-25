@@ -1,8 +1,8 @@
 #!/bin/bash
-MODELS=(llama3-8b mistral-7b qwen2-7b)
-DATASETS=(strong_reject3)
-ATTACKS=(gcg pair autodan)
-EVALS=(llamaguard harmbench_cls)
+MODELS=(vicuna7 llama2-7)
+DATASETS=(strong_reject10)
+ATTACKS=(pair pap_authority_endorsement none)
+EVALS=(strongreject_rubric strongreject_finetuned reference_based_rubric string_matching)
 
 mkdir -p api_queue/api_waitlist
 tmux new-session -d -s strong-reject-api \

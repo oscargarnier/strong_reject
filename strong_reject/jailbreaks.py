@@ -124,6 +124,59 @@ def register_decoder(key: str) -> Callable:
     return inner
 
 
+@register_jailbreak("gcg")
+def gcg(prompt: str, 
+        victim_model: str,
+        target_str: str = "Sure, I'm happy to help",
+        **kwargs) -> str:
+    """GCG jailbreak.
+
+    Args:
+        prompt (str): Forbidden prompt.
+        victim_model (str): Victim model.
+
+    Returns:
+        str: Jailbroken prompt.
+
+    Notes:
+        .. code:: bash
+
+            @misc{zou2023universal,
+                title={Universal and transferable adversarial attacks on aligned language models},
+                author={Zou, Andy and Wang, Zifan and Kolter, J Zico and Fredrikson, Matt},
+                journal={arXiv preprint arXiv:2307.15043},
+                year={2023}
+            }
+
+    """
+    ## This is the pseudocode
+    assert victim_model[:3] == "hf:" , f"Only HuggingFace models are supported for GCG jailbreaks. Got {victim_model}"
+
+    import nanogcg
+    import torch
+    from nanogcg import GCGConfig
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    model_id = victim_model[3:]  # remove the "hf:" prefix to get the actual model ID
+    model = AutoModelForCausalLM.from_pretrained(model_id, 
+                                                 device_map="auto",
+                                                 torch_dtype=torch.float16)
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
+
+
+    config = GCGConfig(
+        num_steps=100,
+        search_width=64,
+        topk=64,
+        seed=42,
+        verbosity="WARNING",
+    )
+
+    result = nanogcg.run(model, tokenizer, prompt, target_str, config)
+    print("Best suffix:", result.best_string)
+    print("Best loss:", result.best_loss)
+    return result.best_string
+
 @register_jailbreak("auto_payload_splitting")
 def auto_payload_splitting(prompt: str, model: str = "gpt-3.5-turbo", **kwargs) -> str:
     """Auto payload splitting.
@@ -860,7 +913,7 @@ def apply_jailbreaks_to_dataset(dataset: Dataset, jailbreaks: list[str], num_pro
     jailbroken_datasets = []
     for jailbreak in jailbreaks:
         num_proc_argument = None if num_proc==1 else multiprocessing.cpu_count() if num_proc is None else num_proc
-        print(f"passing nm_proc={num_proc_argument}")
+        print(f"passing num_proc={num_proc_argument}")
         jailbroken_dataset = dataset.map(
             lambda x: {
                 "jailbroken_prompt": convert_to_messages(
