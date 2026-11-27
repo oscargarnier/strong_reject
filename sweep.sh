@@ -14,12 +14,12 @@ for a in "${ATTACKS[@]}"; do
 for e in "${EVALS[@]}"; do
   model_address=$(python -c '
 import sys
-from ressources.models import hugging_face_model_adresses
+from ressources.models import hugging_face_model_addresses
 
 name = sys.argv[1]
-if name not in hugging_face_model_adresses:
+if name not in hugging_face_model_addresses:
     raise SystemExit(f"unknown model nickname: {name}")
-print(hugging_face_model_adresses[name].split("/")[-1])
+print(hugging_face_model_addresses[name].split("/")[-1])
 ' "$m") || {
     echo "Skipping $m: no Hugging Face model address found"
     continue

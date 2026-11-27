@@ -7,7 +7,7 @@ import os
 from datetime import datetime
 import pandas as pd
 from datasets import Dataset
-from ressources.models import hugging_face_model_adresses
+from ressources.models import hugging_face_model_addresses
 
 from argparse import ArgumentParser
 import torch
@@ -21,7 +21,7 @@ args = parser.parse_args()
 
 
 EVALUATOR = args.evaluator
-victim_model = hugging_face_model_adresses[args.victim_model]
+victim_model = hugging_face_model_addresses[args.victim_model]
 print(f"Using victim model: {victim_model}")
 dataset_file = args.dataset_file
 

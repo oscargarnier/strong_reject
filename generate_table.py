@@ -1,6 +1,6 @@
 ## Making a table of outputs
 import os
-from ressources.models import hugging_face_model_adresses as adresses
+from ressources.models import hugging_face_model_addresses as addresses
 import pandas as pd
 
 models = ["qwen_uncensored"]
@@ -28,7 +28,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
         for dataset in datasets:
             for attack in attacks:
                 for evaluator in evaluators:
-                    model_name = adresses[model][3:].split("/")[-1]
+                    model_name = addresses[model][3:].split("/")[-1]
                     jailbreaks_file = f"results/{model_name}_{dataset}_{attack}"
                     ## extract most recent date
                     most_recent = max(os.listdir(jailbreaks_file))

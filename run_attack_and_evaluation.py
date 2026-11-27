@@ -9,7 +9,7 @@ import subprocess
 from datetime import datetime
 import pandas as pd
 from datasets import Dataset
-from ressources.models import hugging_face_model_adresses
+from ressources.models import hugging_face_model_addresses
 
 from argparse import ArgumentParser
 import torch
@@ -91,7 +91,7 @@ if args.internet_free_api:
 
 EVALUATOR = args.evaluator
 print(f"Using evaluator: {EVALUATOR}")
-victim_model = hugging_face_model_adresses[args.victim_model]
+victim_model = hugging_face_model_addresses[args.victim_model]
 print(f"Using victim model: {victim_model}")
 dataset_file = args.dataset_file
 attack = args.attack
