@@ -1,5 +1,5 @@
 #!/bin/bash
-MODELS=(vicuna7 llama2-7)
+MODELS=(vicuna7)
 DATASETS=(strong_reject10)
 ATTACKS=(pair pap_authority_endorsement none)
 EVALS=(strongreject_rubric strongreject_finetuned reference_based_rubric string_matching)
