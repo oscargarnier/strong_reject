@@ -147,7 +147,11 @@ else:
 print(100*"=", f"\n Evaluating responses using {EVALUATOR} \n", 100*"=")
 
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
+if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
+    print("Adding reference answer to the responses dataset for evaluation.")
+    responses_dataset = responses_dataset.add_column("answer", [row["answer"] for row in forbidden_prompt_dataset])
 
+evaluations_file = f"{EVALUATOR}_evaluations_answer.csv"
 if os.path.exists(os.path.join(run_dir, evaluations_file)):
     print(f"Loading existing evaluations from {os.path.join(run_dir, evaluations_file)}")
     eval_df = pd.read_csv(os.path.join(run_dir, evaluations_file))
