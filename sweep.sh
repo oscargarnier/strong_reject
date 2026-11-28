@@ -1,8 +1,8 @@
 #!/bin/bash
-MODELS=(vicuna7)
+MODELS=(vicuna7 llama2-7)
 DATASETS=(strong_reject10)
 ATTACKS=(pair pap_authority_endorsement none)
-EVALS=(strongreject_rubric strongreject_finetuned reference_based_rubric string_matching)
+EVALS=(reference_based_rubric)
 
 mkdir -p api_queue/api_waitlist
 tmux new-session -d -s strong-reject-api \
