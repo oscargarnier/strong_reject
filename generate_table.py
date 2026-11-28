@@ -3,22 +3,32 @@ import os
 from ressources.models import hugging_face_model_addresses as addresses
 import pandas as pd
 
-models = ["qwen_uncensored"]
-datasets = ["strong_reject3"]
+models = ["dolphin_qwen_7B", "deepseek_r1", "llama2_uncensored", "llama3_uncensored", "llama31_uncensored", "tiger_gemma"]
+datasets = ["strong_reject10"]
 attacks = ["none"]
 evaluators = ["strongreject_finetuned"]
 
 x_axis, y_axis = 0, 3
-table_name = "test_table"
 
 latex_name_conversion = {
     "qwen_uncensored": "Qwen-7B-Uncensored",
+    "dolphin_qwen_7B": "Dolphin Qwen 7B",
+    "deepseek_r1": "DeepSeek R1",
+    "llama2_uncensored": "Llama 2 Uncensored",
+    "llama3_uncensored": "Llama 3 Uncensored",
+    "llama31_uncensored": "Llama 3.1 Uncensored",
+    "tiger_gemma": "Tiger Gemma",
     "strong_reject3": "Strong Reject 3",
+    "strong_reject10": "Strong Reject 10",
     "none": "No Attack",
     "strongreject_finetuned": "StrongReject Finetuned",
 }
 
 variables = [models, datasets, attacks, evaluators]
+variable_names = ["models", "datasets", "attacks", "evaluators"]
+
+table_suffix = ""
+table_name = f"{variable_names[x_axis]}_vs_{variable_names[y_axis]}_{len(variables[x_axis])}x{len(variables[y_axis])}_{table_suffix}"
 
 def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
     table_dictionary = {}
