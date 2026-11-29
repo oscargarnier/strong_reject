@@ -84,7 +84,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
             attack = x_value if x_axis == 2 else y_value if y_axis == 2 else attacks[0]
             evaluator = x_value if x_axis == 3 else y_value if y_axis == 3 else evaluators[0]
             score = table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"]
-            terminal_row.append(f"{int(score):.3f}")
+            terminal_row.append(f"{int(score):.3f if score != 'N/A' else score}")
         terminal_rows.append(terminal_row)
 
     terminal_table = [["*", *terminal_headers], *terminal_rows]
