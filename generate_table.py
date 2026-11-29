@@ -54,7 +54,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
                         table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = "N/A"
 
     ## Latex logic
-    latex_table_text = f"\\begin{{tabular}}{{c{"|c"*(len(variables[x_axis])) }}}\n"
+    latex_table_text = f"\\begin{{tabular}}{{c{'|c'*(len(variables[x_axis])) }}}\n"
     latex_table_text += f" * & {' & '.join(latex_name_conversion.get(x, x) for x in variables[x_axis])} \\\\\n \\toprule \n"
 
     for y_value in variables[y_axis]:
