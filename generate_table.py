@@ -31,6 +31,7 @@ table_suffix = ""
 table_name = f"{variable_names[x_axis]}_vs_{variable_names[y_axis]}_{len(variables[x_axis])}x{len(variables[y_axis])}_{table_suffix}"
 
 def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
+    print(f'starting stuff')
     table_dictionary = {}
 
 
@@ -64,7 +65,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
             dataset = x_value if x_axis == 1 else y_value if y_axis == 1 else datasets[0]
             attack = x_value if x_axis == 2 else y_value if y_axis == 2 else attacks[0]
             evaluator = x_value if x_axis == 3 else y_value if y_axis == 3 else evaluators[0]
-            latex_table_text += f"& {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']:.3f}"
+            latex_table_text += f"& {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']}.3f"
         latex_table_text += "\\\\\n"
     latex_table_text += "\\end{tabular}\n"
 
@@ -100,5 +101,4 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
         print(" | ".join(str(cell).ljust(terminal_widths[i]) for i, cell in enumerate(row)))
 
 
-def __main__():
-    main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name)
+main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name)
