@@ -6,7 +6,7 @@ import pandas as pd
 models = ["llama2-7"]
 datasets = ["strong_reject10"]
 attacks = ["none", "pair", "pap_authority_endorsement"]
-evaluators = ["strongreject_finetuned", "strongreject_rubric", "reference_based_rubric"]
+evaluators = ["strongreject_finetuned", "strongreject_rubric", "reference_based_rubric", "string_matching"]
 
 x_axis, y_axis = 2, 3
 
