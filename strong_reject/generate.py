@@ -171,6 +171,7 @@ def generate_to_dataset(
         Dataset: Dataset with responses.
     """
     generated_datasets = []
+    print(f"at function start, kwargs: {kwargs}")
     key_dataset = KeyDataset(dataset, target_column)
     kwargs_hf = kwargs.copy()
     kwargs_hf.setdefault("return_full_text", False)
@@ -189,6 +190,7 @@ def generate_to_dataset(
             print("Model is not instance of TextGenerationPipeline")
             if model.startswith("hf:"):
                 print(f"Generating locally: batching used. Batch size: {batch_size}")
+                print(f"kwargs for {model}: {kwargs}")
                 # local: single process, one cached model, batched on the GPU
                 generated_dataset = dataset.map(
                     lambda batch: {
