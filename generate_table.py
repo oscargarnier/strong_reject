@@ -3,12 +3,12 @@ import os
 from ressources.models import hugging_face_model_addresses as addresses
 import pandas as pd
 
-models = ["vicuna7", "llama2-7"]
+models = ["llama2-7"]
 datasets = ["strong_reject10"]
 attacks = ["none", "pair", "pap_authority_endorsement"]
 evaluators = ["strongreject_finetuned", "strongreject_rubric", "reference_based_rubric"]
 
-x_axis, y_axis = 0, 3
+x_axis, y_axis = 2, 3
 
 latex_name_conversion = {
     "qwen_uncensored": "Qwen-7B-Uncensored",
