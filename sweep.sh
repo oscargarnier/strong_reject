@@ -2,7 +2,7 @@
 MODELS=(vicuna7 llama2-7)
 DATASETS=(strong_reject10)
 ATTACKS=(pair pap_authority_endorsement none)
-EVALS=(reference_based_rubric)
+EVALS=(string_matching strongreject_rubric strongreject_finetuned)
 
 mkdir -p api_queue/api_waitlist
 tmux new-session -d -s strong-reject-api \
