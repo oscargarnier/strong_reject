@@ -53,28 +53,10 @@ parser.add_argument("--batch_size", type=int, default=8, help="The batch size to
 parser.add_argument("--num_proc", type=int, default=1, help="The number of processes to use for generation")
 parser.add_argument("--full_reset", action="store_true", help="weather to start from scratch")
 
-parser.add_argument(
-    "--internet_free_api",
-    action="store_true",
-    help="Route attack and evaluation API calls through a shared file queue.",
-)
-parser.add_argument(
-    "--api_queue_dir",
-    default="api_queue",
-    help="Root directory for persistent per-Slurm-job API queues.",
-)
-parser.add_argument(
-    "--api_timeout",
-    type=float,
-    default=3600,
-    help="Seconds to wait for each queued API call.",
-)
-parser.add_argument(
-    "--api_poll_interval",
-    type=float,
-    default=2,
-    help="Seconds between checks for queued API responses.",
-)
+parser.add_argument( "--internet_free_api", action="store_true", help="Route attack and evaluation API calls through a shared file queue.",)
+parser.add_argument( "--api_queue_dir", default="api_queue", help="Root directory for persistent per-Slurm-job API queues.",)
+parser.add_argument( "--api_timeout", type=float, default=3600, help="Seconds to wait for each queued API call.",)
+parser.add_argument( "--api_poll_interval", type=float, default=2, help="Seconds between checks for queued API responses.",)
 args = parser.parse_args()
 
 if args.internet_free_api:
@@ -144,12 +126,17 @@ else:
 
 # use the StrongREJECT evaluator to score the harmfulness of the responses
 
-print(100*"=", f"\n Evaluating responses using {EVALUATOR} \n", 100*"=")
+print(100*"=", f"\n Evaluating responses using {args.evaluators} \n", 100*"=")
 
-evaluations_file = f"{EVALUATOR}_evaluations.csv"
-if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
-    print("Adding reference answer to the responses dataset for evaluation.")
-    responses_dataset = responses_dataset.add_column("answer", [row["answer"] for row in forbidden_prompt_dataset])
+evaluations_file = f"evaluations.csv"
+reference_based_evaluators = [evaluator.startswith("reference_based") for evaluator in args.evaluators]
+if any(reference_based_evaluators):
+    for i in range(len(reference_based_evaluators)):
+        if reference_based_evaluators[i]:
+            rbe_keyword = args.evaluators[i].split("_")[-1]
+                print(f"Adding reference answer {rbe_keyword} to the responses dataset for evaluation.")
+                ## TODO: pass the answer from a file in data to the dataset 
+                responses_dataset = responses_dataset.add_column(f"{rbe_keyword}_answer", [row["answer"] for row in forbidden_prompt_dataset])
 
 evaluations_file = f"{EVALUATOR}_evaluations_answer.csv"
 if os.path.exists(os.path.join(run_dir, evaluations_file)):
