@@ -49,7 +49,7 @@ print(hugging_face_model_addresses[name].split("/")[-1])
 
   name="${m}_${d}_${a}_${e}"
   jid=$(sbatch --parsable --job-name="$name" \
-    --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVALS="$e",SLURM_JOB_NAME="$name" \
+    --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name" \
     scripts/job.sh)
   echo "Submitted job $jid for $m/$d/$a/$e"
 done
