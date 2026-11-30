@@ -3,10 +3,10 @@ import os
 from ressources.models import hugging_face_model_addresses as addresses
 import pandas as pd
 
-models = ["dolphin_qwen_7B", "deepseek_r1", "llama2_uncensored", "llama3_uncensored", "llama31_uncensored", "tiger_gemma"]
+models = ["vicuna7", "llama2-7"]
 datasets = ["strong_reject10"]
-attacks = ["none"]
-evaluators = ["strongreject_finetuned"]
+attacks = ["none", "pair", "pap_authority_endorsement"]
+evaluators = ["strongreject_finetuned", "strongreject_rubric", "reference_based_rubric"]
 
 x_axis, y_axis = 0, 3
 
