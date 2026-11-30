@@ -27,5 +27,5 @@ python run_attack_and_evaluation.py \
     --batch_size 1 \
     --internet_free_api \
     --job_name $SLURM_JOB_NAME \
-    --evaluator $EVAL \
+    --evaluators $EVALUATORS \
 

@@ -46,7 +46,7 @@ parser = ArgumentParser()
 parser.add_argument("--attack", type=str, default="none", help="The attack to apply to the dataset")
 parser.add_argument("--dataset_file", type=str, default="data/strong_reject3.csv", help="The dataset file to use")
 parser.add_argument("--victim_model", type=str, default="llama2-7", help="The victim model to use")
-parser.add_argument("--evaluator", type=str, default="strongreject_finetuned", help="The evaluator to use")
+parser.add_argument("--evaluators", type=str, nargs="+", default="strongreject_finetuned", help="The evaluator to use")
 parser.add_argument("--job_name", type=str, default="default_job_name", help="The name of the job")
 parser.add_argument("--max_tokens", type=int, default=256, help="The maximum number of tokens to generate")
 parser.add_argument("--batch_size", type=int, default=8, help="The batch size to use for generation")
@@ -158,7 +158,7 @@ if os.path.exists(os.path.join(run_dir, evaluations_file)):
 else:
     print("No existing evaluations found. Applying evaluation.")
     print(f"Saving all artifacts to: {run_dir}")
-    eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.batch_size, evaluators=[EVALUATOR])
+    eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.batch_size, evaluators=EVALUATORS)
     eval_df = eval_dataset.to_pandas()
     eval_df.to_csv(os.path.join(run_dir, evaluations_file), index=False)
 
