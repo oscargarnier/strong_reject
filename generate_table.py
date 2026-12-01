@@ -3,7 +3,7 @@ import os
 from ressources.models import hugging_face_model_addresses as addresses
 import pandas as pd
 
-models = ["vicuna7"]
+models = ["llama2-7"]
 datasets = ["strong_reject10"]
 attacks = ["none", "pair", "pap_authority_endorsement"]
 evaluators = ["strongreject_finetuned", "strongreject_rubric", "reference_based_rubric", "string_matching"]
@@ -84,7 +84,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
 
     for y_value in variables[y_axis]:
         #terminal_row = [latex_name_conversion.get(y_value, y_value)]
-        terminal_row = y_value #no translation
+        terminal_row = [y_value] #no translation
         for x_value in variables[x_axis]:
             model = x_value if x_axis == 0 else y_value if y_axis == 0 else models[0]
             dataset = x_value if x_axis == 1 else y_value if y_axis == 1 else datasets[0]
