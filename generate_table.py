@@ -22,6 +22,9 @@ latex_name_conversion = {
     "strong_reject10": "Strong Reject 10",
     "none": "No Attack",
     "strongreject_finetuned": "StrongReject Finetuned",
+    "strongreject_rubric": "StrongReject Rubric",
+    "reference_based_rubric": "Reference-Based Rubric",
+    "string_matching": "String Matching",
 }
 
 variables = [models, datasets, attacks, evaluators]
@@ -74,7 +77,8 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
         f.write(latex_table_text)
 
     ## Terminal output
-    terminal_headers = [latex_name_conversion.get(x, x) for x in variables[x_axis]]
+    #terminal_headers = [latex_name_conversion.get(x, x) for x in variables[x_axis]]
+    terminal_headers = variables[x_axis] #no translation
     terminal_rows = []
 
     for y_value in variables[y_axis]:
