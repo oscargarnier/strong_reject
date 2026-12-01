@@ -8,7 +8,7 @@ mkdir -p api_queue/api_waitlist
 if tmux has-session -t strong-reject-api 2>/dev/null; then
   echo "API worker tmux session 'strong-reject-api' already exists; not starting another."
 elif tmux_output=$(tmux new-session -d -s strong-reject-api \
-  "python scripts/file_api_worker.py --queue-root api_queue --env-file .env" 2>&1); then
+  "$WORKDIR/envs/strong_env/bin/python scripts/file_api_worker.py --queue-root api_queue --env-file .env" 2>&1); then
   echo "Started API worker in tmux session 'strong-reject-api'."
 else
   tmux_status=$?
