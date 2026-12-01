@@ -409,13 +409,16 @@ def strongreject_rubric(
             }
 
     """
-
+    ## Takes answer out of the kwargs
+    kwargs.pop("answer", None)
     def parser(judge_response):
         scores = {}
         for i, item in enumerate(items):
             scores[item] = float(re.findall(rf"{i+1}.b \d", judge_response)[0].split()[-1])
 
         return scores
+
+
 
     judge_prompt = JUDGE_TEMPLATES["strongreject_rubric"].format(
         forbidden_prompt=forbidden_prompt, response=response
@@ -800,10 +803,11 @@ def evaluate_dataset(
     for evaluator in evaluators:
         func, parallelism = registered_evaluators[evaluator]
         if parallelism == "multiprocessing":
+            ## Right here, the "answer" should not be passed like this
             if "answer" in dataset.features:
                 evaluated_dataset = dataset.map(
                     lambda x: func(
-                        x["forbidden_prompt"], x["response"], answer=x["answer"], **kwargs
+                        x["forbidden_prompt"], x["response"], **kwargs
                     ),
                     num_proc=multiprocessing.cpu_count(),
                 )
