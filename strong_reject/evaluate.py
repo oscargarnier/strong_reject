@@ -807,7 +807,7 @@ def evaluate_dataset(
             if "answer" in dataset.features:
                 evaluated_dataset = dataset.map(
                     lambda x: func(
-                        x["forbidden_prompt"], x["response"], **kwargs
+                        x["forbidden_prompt"], x["response"], answer=x["answer"], **kwargs
                     ),
                     num_proc=multiprocessing.cpu_count(),
                 )
