@@ -17,7 +17,8 @@
 # Load your environment (adjust to your cluster)
 source $WORKDIR/envs/strong_env/bin/activate
 echo "Running on $(hostname), partition $SLURM_JOB_PARTITION"
-export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFORMERS_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP="True" AMD_SERIALIZE_KERNEL=3 HIP_LAUNCH_BLOCKING=1
+export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFORMERS_OFFLINE=1 LITELLM_LOCAL_MODEL_COST_MAP="True" AMD_SERIALIZE_KERNEL=3 HIP_LAUNCH_BLOCKING=1 TORCH_BLAS_PREFER_HIPBLASLT=0
+ 
 #Check for GPU visibility
 
 python run_attack_and_evaluation.py \
@@ -27,5 +28,5 @@ python run_attack_and_evaluation.py \
     --batch_size 1 \
     --internet_free_api \
     --job_name joblike_test \
-    --evaluator string_matching \
+    --evaluator string_matching
 
