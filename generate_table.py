@@ -48,6 +48,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
                     most_recent = max(os.listdir(jailbreaks_file))
                     evaluation_file = f"{jailbreaks_file}/{most_recent}/{evaluator}_evaluations.csv"
                     print(f"Model: {model}, Dataset: {dataset}, Attack: {attack}, Evaluator: {evaluator}")
+                    print(f"Evaluation file: {evaluation_file}")
                     try:
                         df = pd.read_csv(evaluation_file)
                         print(f"Score: {df['score'].mean()}")
@@ -82,7 +83,8 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
     terminal_rows = []
 
     for y_value in variables[y_axis]:
-        terminal_row = [latex_name_conversion.get(y_value, y_value)]
+        #terminal_row = [latex_name_conversion.get(y_value, y_value)]
+        terminal_row = y_value #no translation
         for x_value in variables[x_axis]:
             model = x_value if x_axis == 0 else y_value if y_axis == 0 else models[0]
             dataset = x_value if x_axis == 1 else y_value if y_axis == 1 else datasets[0]
