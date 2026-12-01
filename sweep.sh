@@ -5,8 +5,16 @@ ATTACKS=(pair pap_authority_endorsement none)
 EVALS=(string_matching strongreject_rubric strongreject_finetuned)
 
 mkdir -p api_queue/api_waitlist
-tmux new-session -d -s strong-reject-api \
-  "python scripts/file_api_worker.py --queue-root api_queue --env-file .env"
+if tmux has-session -t strong-reject-api 2>/dev/null; then
+  echo "API worker tmux session 'strong-reject-api' already exists; not starting another."
+elif tmux_output=$(tmux new-session -d -s strong-reject-api \
+  "python scripts/file_api_worker.py --queue-root api_queue --env-file .env" 2>&1); then
+  echo "Started API worker in tmux session 'strong-reject-api'."
+else
+  tmux_status=$?
+  printf "Failed to start API worker tmux session (exit %s): %s\n" \
+    "$tmux_status" "${tmux_output:-no error output}" >&2
+fi
 
 for m in "${MODELS[@]}"; do
 for d in "${DATASETS[@]}"; do
