@@ -22,11 +22,11 @@ export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFO
 #Check for GPU visibility
 
 python run_attack_and_evaluation.py \
-    --attack none \
+    --attack pair \
     --dataset_file data/strong_reject10.csv \
     --victim_model vicuna7 \
     --batch_size 1 \
     --internet_free_api \
     --job_name joblike_test \
-    --evaluator string_matching
+    --evaluator reference_based_rubric
 
