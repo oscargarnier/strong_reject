@@ -3,6 +3,12 @@ MODELS=(vicuna7 llama2-7)
 DATASETS=(strong_reject10)
 ATTACKS=(pair pap_authority_endorsement none)
 EVALS=(string_matching strongreject_rubric strongreject_finetuned)
+time=01:00:00
+# Optional override: set time=01:00:00 to override job.sh's 00:30:00 limit.
+sbatch_time_args=()
+if [[ -n ${time:-} ]]; then
+  sbatch_time_args+=(--time="$time")
+fi
 
 mkdir -p api_queue/api_waitlist
 if tmux has-session -t strong-reject-api 2>/dev/null; then
@@ -48,7 +54,7 @@ print(hugging_face_model_addresses[name].split("/")[-1])
   [[ "$already_computed" == true ]] && continue
 
   name="${m}_${d}_${a}_${e}"
-  jid=$(sbatch --parsable --job-name="$name" \
+  jid=$(sbatch --parsable "${sbatch_time_args[@]}" --job-name="$name" \
     --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name" \
     scripts/job.sh)
   echo "Submitted job $jid for $m/$d/$a/$e"
