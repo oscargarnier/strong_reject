@@ -1,8 +1,8 @@
 #!/bin/bash
 MODELS=(vicuna7)
 DATASETS=(strong_reject10)
-ATTACKS=(pair none)
-EVALS=(strongreject_rubric)
+ATTACKS=(pap_authority_endorsement)
+EVALS=(strongreject_rubric strongreject_finetuned reference_based_rubric string_matching)
 time=01:00:00
 
 # Optional override: set time=01:00:00 to override job.sh's 00:30:00 limit.
