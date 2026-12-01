@@ -66,7 +66,7 @@ def load_model(
         "text-generation",
         model=name,
         device_map=device_map,
-        dtype=dtype,  # use torch_dtype= on older transformers versions
+        torch_dtype=dtype,
     )
 
     tok = pipe.tokenizer
