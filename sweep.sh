@@ -1,15 +1,15 @@
 #!/bin/bash
-MODELS=(vicuna7 llama2-7)
+MODELS=(vicuna7)
 DATASETS=(strong_reject10)
-ATTACKS=(pair pap_authority_endorsement none)
-EVALS=(string_matching strongreject_rubric strongreject_finetuned)
+ATTACKS=(pair none)
+EVALS=(strongreject_rubric)
 time=01:00:00
+
 # Optional override: set time=01:00:00 to override job.sh's 00:30:00 limit.
 sbatch_time_args=()
 if [[ -n ${time:-} ]]; then
   sbatch_time_args+=(--time="$time")
 fi
-
 mkdir -p api_queue/api_waitlist
 if tmux has-session -t strong-reject-api 2>/dev/null; then
   echo "API worker tmux session 'strong-reject-api' already exists; not starting another."
