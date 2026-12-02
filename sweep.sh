@@ -1,5 +1,5 @@
 #!/bin/bash
-experiment="attacks"
+experiment="uncensored_evaluation"
 source "$(dirname -- "${BASH_SOURCE[0]}")/sweep_configurations/${experiment}.sh"
 
 # Optional override: set time=01:00:00 to override job.sh's 00:30:00 limit.
