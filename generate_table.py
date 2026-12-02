@@ -82,7 +82,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
                     try:
                         df = pd.read_csv(evaluation_file)
                         print(f"Score: {df['score'].mean()}")
-                        table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = df["score"].mean()
+                        table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = round(df["score"].mean(), 3)
 
                     except FileNotFoundError:
                         print(f"File not found: {evaluation_file}")
