@@ -35,8 +35,8 @@ datasets = config["DATASETS"]
 attacks = config["ATTACKS"]
 evaluators = config["EVALS"]
 
-models = ["llama2-7"] ## Override
-table_suffix = "llama"
+models = ["vicuna7"] ## Override
+table_suffix = "vicuna7"
 
 x_axis, y_axis = 3, 2
 
