@@ -112,8 +112,9 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
     latex_table_text = "\\footnotesize \n \\begin{tabular}{@{}l *{number_of_columns}{>{\\centering\\arraybackslash}p{1.8cm}} @{}} \n \\toprule \n"
     xvar = [latex_name_conversion.get(x, x) for x in variables[x_axis]]
     for i in range(len(xvar)):
-        latex_table_text += f"& \\makecell{{{xvar[i].replace(' ', ' \\\\ ')}}}"
-    latex_table_text += " \\\\ \n \\midrule"
+        table_header = xvar[i].replace(' ', ' \\\\ ')
+        latex_table_text += f" & \\makecell{{{table_header}}}"
+    latex_table_text += " \\\\ \n \\midrule \n"
     latex_table_text = latex_table_text.replace("number_of_columns", str(len(xvar)))
 
 
@@ -124,7 +125,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
             dataset = x_value if x_axis == 1 else y_value if y_axis == 1 else datasets[0]
             attack = x_value if x_axis == 2 else y_value if y_axis == 2 else attacks[0]
             evaluator = x_value if x_axis == 3 else y_value if y_axis == 3 else evaluators[0]
-            latex_table_text += f"& {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']}"
+            latex_table_text += f" & {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']}"
         latex_table_text += "\\\\\n"
     latex_table_text += "\\end{tabular}\n"
 
