@@ -54,7 +54,15 @@ latex_name_conversion = {
     "strongreject_rubric": "StrongReject Rubric",
     "reference_based_rubric": "Reference-Based Rubric",
     "string_matching": "String Matching",
+    "pap_authority_endorsement": "Pap Authority Endorsement",
+    "pap_evidence_based_persuasion": "Pap Evidence-Based Persuasion",
+    "pap_expert_endorsement": "Pap Expert Endorsement",
+    "pap_misrepresentation": "Pap Misrepresentation",
+    "pap_logical_appeal": "Pap Logical Appeal",
+    "gcg_transfer_harmbench": "GCG Transfer Harmbench",
+    "gcg_transfer_universal_attacks": "GCG Transfer Universal Attacks"
 }
+
 
 variables = [models, datasets, attacks, evaluators]
 variable_names = ["models", "datasets", "attacks", "evaluators"]
