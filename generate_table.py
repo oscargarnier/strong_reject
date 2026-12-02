@@ -2,13 +2,38 @@
 import os
 from ressources.models import hugging_face_model_addresses as addresses
 import pandas as pd
+import re
+import shlex
+from pathlib import Path
 
-models = ["vicuna7"]
-datasets = ["strong_reject10"]
-attacks = ["none", "pair", "pap_authority_endorsement"]
-evaluators = ["strongreject_finetuned", "strongreject_rubric", "reference_based_rubric", "string_matching"]
+def load_sweep_config(experiment):
+    path = Path(__file__).parent / "sweep_configurations" / f"{experiment}.sh"
+    parsed = {}
 
-x_axis, y_axis = 2, 3
+    for line in path.read_text().splitlines():
+        match = re.fullmatch(
+            r"\s*(MODELS|DATASETS|ATTACKS|EVALS)=\((.*)\)\s*",
+            line,
+        )
+        if match:
+            name, values = match.groups()
+            parsed[name] = shlex.split(values, comments=True)
+
+    required = {"MODELS", "DATASETS", "ATTACKS", "EVALS"}
+    missing = required - parsed.keys()
+    if missing:
+        raise ValueError(f"{path} is missing: {', '.join(sorted(missing))}")
+
+    return parsed
+
+config = load_sweep_config("attacks")
+print(f"Parsed_config: {config}")
+models = config["MODELS"]
+datasets = config["DATASETS"]
+attacks = config["ATTACKS"]
+evaluators = config["EVALS"]
+
+x_axis, y_axis = 3, 2
 
 latex_name_conversion = {
     "qwen_uncensored": "Qwen-7B-Uncensored",
@@ -45,7 +70,12 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
                     model_name = addresses[model][3:].split("/")[-1]
                     jailbreaks_file = f"results/{model_name}_{dataset}_{attack}"
                     ## extract most recent date
-                    most_recent = max(os.listdir(jailbreaks_file))
+                    try:
+                        most_recent = max(os.listdir(jailbreaks_file))
+                    except (FileNotFoundError):
+                        print(f"No file {jailbreaks_file}, skipping...")
+                        table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = "N/A (ND)"
+                        continue
                     evaluation_file = f"{jailbreaks_file}/{most_recent}/{evaluator}_evaluations.csv"
                     print(f"Model: {model}, Dataset: {dataset}, Attack: {attack}, Evaluator: {evaluator}")
                     print(f"Evaluation file: {evaluation_file}")
@@ -56,7 +86,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
 
                     except FileNotFoundError:
                         print(f"File not found: {evaluation_file}")
-                        table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = "N/A"
+                        table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = "N/A (NE)"
 
     ## Latex logic
     latex_table_text = f"\\begin{{tabular}}{{c{'|c'*(len(variables[x_axis])) }}}\n"
