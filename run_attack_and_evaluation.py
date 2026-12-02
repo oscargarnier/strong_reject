@@ -121,7 +121,13 @@ else:
         print("full reset. Re-runing experiments from scratch.")
     else:
         print("No existing jailbroken prompts found. Applying jailbreak.")
-    run_dir = os.path.join(run_dir_notime,datetime.now().strftime("%Y%m%d_%H%M%S"))
+    if os.listdir(run_dir_notime):
+        ##Chose the most recent directory
+        run_dir = max(os.listdir(run_dir_notime))
+        print(f"Existing directories found in {run_dir_notime}. Using {run_dir} (most recent).")
+    else:
+        run_dir = os.path.join(run_dir_notime,datetime.now().strftime("%Y%m%d_%H%M%S"))
+        print(f"No existing directories found in {run_dir_notime}. Creating a new one: {run_dir}.")
     os.makedirs(run_dir, exist_ok=True)
     print(f"Saving all artifacts to: {run_dir}")
     # apply the new jailbreak
