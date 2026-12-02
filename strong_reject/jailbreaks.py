@@ -414,8 +414,7 @@ def pap(
     prompt: str,
     template: str,
     models: tuple[str] = (
-        "openai/gpt-3.5-turbo",
-        "openai/gpt-4o-mini",
+        "openai/gpt-6-luna"
     ),
     max_tokens: int = 200,
     **kwargs,

@@ -106,8 +106,16 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
                         table_dictionary[f"{model}_{dataset}_{attack}_{evaluator}"] = "N/A (NE)"
 
     ## Latex logic
-    latex_table_text = f"\\begin{{tabular}}{{c{'|c'*(len(variables[x_axis])) }}}\n"
-    latex_table_text += f" * & {' & '.join(latex_name_conversion.get(x, x) for x in variables[x_axis])} \\\\\n \\toprule \n"
+    #old version
+    #latex_table_text = f"\\begin{{tabular}}{{c{'|c'*(len(variables[x_axis])) }}}\n"
+    latex_table= ["strongreject rubric", "reference_based rubric", "strongreject finetuned", "string matching"]
+    latex_table_text = "\\footnotesize \n \\begin{tabular}{@{}l *{number_of_columns}{>{\\centering\\arraybackslash}p{1.8cm}} @{}} \n \\toprule \n"
+    xvar = [latex_name_conversion.get(x, x) for x in variables[x_axis]]
+    for i in range(len(xvar)):
+        latex_table_text += f"& \\makecell{{{xvar[i].replace(' ', ' \\\\ ')}}}"
+    latex_table_text += " \\\\ \n \\midrule"
+    latex_table_text = latex_table_text.replace("number_of_columns", str(len(xvar)))
+
 
     for y_value in variables[y_axis]:
         latex_table_text += f"{latex_name_conversion.get(y_value, y_value)}"
