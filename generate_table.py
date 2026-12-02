@@ -28,10 +28,14 @@ def load_sweep_config(experiment):
 
 config = load_sweep_config("attacks")
 print(f"Parsed_config: {config}")
+
+
 models = config["MODELS"]
 datasets = config["DATASETS"]
 attacks = config["ATTACKS"]
 evaluators = config["EVALS"]
+
+models = ["llama2-7"] ## Override
 
 x_axis, y_axis = 3, 2
 
@@ -54,6 +58,10 @@ latex_name_conversion = {
 
 variables = [models, datasets, attacks, evaluators]
 variable_names = ["models", "datasets", "attacks", "evaluators"]
+non_axis_variables = [0,1,2,3].pop(x_axis).pop(y_axis)
+for i in non_axis_variables:
+    if len(variables[i]) > 1:
+        raise ValueError(f"Non-axis variable {variable_names[i]} has more than one value: {variables[i]}")
 
 table_suffix = ""
 table_name = f"{variable_names[x_axis]}_vs_{variable_names[y_axis]}_{len(variables[x_axis])}x{len(variables[y_axis])}_{table_suffix}"
