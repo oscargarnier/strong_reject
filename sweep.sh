@@ -51,6 +51,15 @@ print(hugging_face_model_addresses[name].split("/")[-1])
   [[ "$already_computed" == true ]] && continue
 
   name="${m}_${d}_${a}_${e}"
+  queued_job_names=$(squeue -h -u "$USER" -o '%j') || {
+    echo "Failed to query queued jobs; not submitting $name" >&2
+    exit 1
+  }
+  if grep -Fqx -- "$name" <<< "$queued_job_names"; then
+    echo "Skipping $m/$d/$a/$e: job '$name' is already in the queue"
+    continue
+  fi
+
   jid=$(sbatch --parsable "${sbatch_time_args[@]}" --job-name="$name" \
     --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name" \
     scripts/job.sh)
