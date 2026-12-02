@@ -101,13 +101,13 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
     latex_table_text += f" * & {' & '.join(latex_name_conversion.get(x, x) for x in variables[x_axis])} \\\\\n \\toprule \n"
 
     for y_value in variables[y_axis]:
+        latex_table_text += f"{latex_name_conversion.get(y_value, y_value)}"
         for x_value in variables[x_axis]:
-            latex_table_text += f"{latex_name_conversion.get(y_value, y_value)}"
             model = x_value if x_axis == 0 else y_value if y_axis == 0 else models[0]
             dataset = x_value if x_axis == 1 else y_value if y_axis == 1 else datasets[0]
             attack = x_value if x_axis == 2 else y_value if y_axis == 2 else attacks[0]
             evaluator = x_value if x_axis == 3 else y_value if y_axis == 3 else evaluators[0]
-            latex_table_text += f"& {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']}.3f"
+            latex_table_text += f"& {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']:.3f}"
         latex_table_text += "\\\\\n"
     latex_table_text += "\\end{tabular}\n"
 
