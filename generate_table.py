@@ -110,7 +110,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
     #old version
     #latex_table_text = f"\\begin{{tabular}}{{c{'|c'*(len(variables[x_axis])) }}}\n"
     latex_table= ["strongreject rubric", "reference_based rubric", "strongreject finetuned", "string matching"]
-    latex_table_text = "\\footnotesize \n \\begin{tabular}{@{}l *{number_of_columns}{>{\\centering\\arraybackslash}p{1.8cm}} @{}} \n \\toprule \n"
+    latex_table_text = "\\scriptsize \n \\begin{tabular}{@{}l *{number_of_columns}{>{\\centering\\arraybackslash}p{1.8cm}} @{}} \n \\toprule \n"
     xvar = [latex_name_conversion.get(x, x) for x in variables[x_axis]]
     for i in range(len(xvar)):
         table_header = xvar[i].replace(' ', ' \\\\ ')
