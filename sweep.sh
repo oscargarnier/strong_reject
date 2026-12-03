@@ -7,6 +7,10 @@ sbatch_time_args=()
 if [[ -n ${time:-} ]]; then
   sbatch_time_args+=(--time="$time")
 fi
+if [[ -n ${gpu_count:-} ]]; then
+  sbatch_time_args+=(--gpus="$gpu_count")
+fi
+
 mkdir -p api_queue/api_waitlist
 if tmux has-session -t strong-reject-api 2>/dev/null; then
   echo "API worker tmux session 'strong-reject-api' already exists; not starting another."
