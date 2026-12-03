@@ -133,7 +133,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
 
     with open(f"tables/{table_name}.tex", "w") as f:
         f.write(latex_table_text)
-
+    print(f"Latex table written to tables/{table_name}.tex")
     ## Terminal output
     #terminal_headers = [latex_name_conversion.get(x, x) for x in variables[x_axis]]
     terminal_headers = variables[x_axis] #no translation
