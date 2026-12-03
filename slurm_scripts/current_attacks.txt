@@ -1,7 +1,0 @@
-rot_13
-wikipedia 
-wikipedia_with_title 
-gcg_transfer_universal_attacks 
-evil_confidant 
-distractors 
-few_shot_json

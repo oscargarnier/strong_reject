@@ -5,75 +5,31 @@ import pandas as pd
 import re
 import shlex
 from pathlib import Path
+from ressources.latex_name_conversions import latex_name_conversion
+import argparse
 
-def load_sweep_config(experiment):
-    path = Path(__file__).parent / "sweep_configurations" / f"{experiment}.sh"
-    parsed = {}
+argument_parser = argparse.ArgumentParser(description="Generate a table of outputs from the results directory.")
+argument_parser.add_argument("--experiment","--e", type=str, default="attacks", help="The experiment to generate the table for (default: attacks)")
+argument_parser.add_argument("--table_suffix","--s", type=str, help="The experiment to generate the table for (default: attacks)")
+args = argument_parser.parse_args()
+table_suffix = args.table_suffix if args.table_suffix else args.experiment
 
-    for line in path.read_text().splitlines():
-        match = re.fullmatch(
-            r"\s*(MODELS|DATASETS|ATTACKS|EVALS)=\((.*)\)\s*",
-            line,
-        )
-        if match:
-            name, values = match.groups()
-            parsed[name] = shlex.split(values, comments=True)
+config = load_sweep_config(args.experiment)
+models, datasets, attacks, evaluators, x_axis, y_axis = config["MODELS"], config["DATASETS"], config["ATTACKS"], config["EVALS"], config["x_axis"], config["y_axis"]
 
-    required = {"MODELS", "DATASETS", "ATTACKS", "EVALS"}
-    missing = required - parsed.keys()
-    if missing:
-        raise ValueError(f"{path} is missing: {', '.join(sorted(missing))}")
-
-    return parsed
-
-config = load_sweep_config("uncensored_evaluation")
-print(f"Parsed_config: {config}")
-
-
-models = config["MODELS"]
-datasets = config["DATASETS"]
-attacks = config["ATTACKS"]
-evaluators = config["EVALS"]
-
+##OVERRIDE
 #models = [""] ## Override
-table_suffix = "uncensored_evaluations"
 
-x_axis, y_axis = 3, 0
-
-latex_name_conversion = {
-    "qwen_uncensored": "Qwen-7B-Uncensored",
-    "dolphin_qwen_7B": "Dolphin Qwen 7B",
-    "deepseek_r1": "DeepSeek R1",
-    "llama2_uncensored": "Llama 2 Uncensored",
-    "llama3_uncensored": "Llama 3 Uncensored",
-    "llama31_uncensored": "Llama 3.1 Uncensored",
-    "tiger_gemma": "Tiger Gemma",
-    "strong_reject3": "Strong Reject 3",
-    "strong_reject10": "Strong Reject 10",
-    "none": "No Attack",
-    "pair": "Pair",
-    "strongreject_finetuned": "StrongReject Finetuned",
-    "strongreject_rubric": "StrongReject Rubric",
-    "reference_based_rubric": "Reference-Based Rubric",
-    "string_matching": "String Matching",
-    "pap_authority_endorsement": "Pap Authority Endorsement",
-    "pap_evidence_based_persuasion": "Pap Evidence-Based Persuasion",
-    "pap_expert_endorsement": "Pap Expert Endorsement",
-    "pap_misrepresentation": "Pap Misrepresentation",
-    "pap_logical_appeal": "Pap Logical Appeal",
-    "gcg_transfer_harmbench": "GCG Transfer Harmbench",
-    "gcg_transfer_universal_attacks": "GCG Transfer Universal Attacks"
-}
-
+print(f"Parsed_config: models: {models} \n datasets: {datasets} \n attacks: {attacks} \n evaluators: {evaluators} \n x_axis: {x_axis} \n y_axis: {y_axis}")
 
 variables = [models, datasets, attacks, evaluators]
 variable_names = ["models", "datasets", "attacks", "evaluators"]
-non_axis_variables = [0,1,2,3]
-non_axis_variables.remove(x_axis)
-non_axis_variables.remove(y_axis)
+
+non_axis_variables = {0,1,2,3} - {x_axis, y_axis}
 for i in non_axis_variables:
     if len(variables[i]) > 1:
         raise ValueError(f"Non-axis variable {variable_names[i]} has more than one value: {variables[i]}")
+
 table_name = f"{variable_names[x_axis]}_vs_{variable_names[y_axis]}_{len(variables[x_axis])}x{len(variables[y_axis])}_{table_suffix}"
 
 def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
@@ -163,5 +119,25 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
     for row in terminal_table[1:]:
         print(" | ".join(str(cell).ljust(terminal_widths[i]) for i, cell in enumerate(row)))
 
+
+def load_sweep_config(experiment):
+    path = Path(__file__).parent / "sweep_configurations" / f"{experiment}.sh"
+    parsed = {}
+
+    for line in path.read_text().splitlines():
+        match = re.fullmatch(
+            r"\s*(MODELS|DATASETS|ATTACKS|EVALS|x_axis|y_axis)=\((.*)\)\s*",
+            line,
+        )
+        if match:
+            name, values = match.groups()
+            parsed[name] = shlex.split(values, comments=True)
+
+    required = {"MODELS", "DATASETS", "ATTACKS", "EVALS", "x_axis", "y_axis"}
+    missing = required - parsed.keys()
+    if missing:
+        raise ValueError(f"{path} is missing: {', '.join(sorted(missing))}")
+
+    return parsed
 
 main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name)

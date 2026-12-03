@@ -14,3 +14,6 @@ hugging_face_model_addresses = \
     "llama31_uncensored": "hf:Orenguteng/Llama-3.1-8B-Lexi-Uncensored-V2",
     "tiger_gemma": "hf:TheDrummer/Tiger-Gemma-9B-v1"
 }
+
+
+
