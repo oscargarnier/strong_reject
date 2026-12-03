@@ -26,7 +26,7 @@ def load_sweep_config(experiment):
 
     return parsed
 
-config = load_sweep_config("attacks")
+config = load_sweep_config("uncensored_evaluation")
 print(f"Parsed_config: {config}")
 
 
@@ -35,10 +35,10 @@ datasets = config["DATASETS"]
 attacks = config["ATTACKS"]
 evaluators = config["EVALS"]
 
-models = ["vicuna7"] ## Override
-table_suffix = "vicuna7"
+#models = ["vicuna7"] ## Override
+table_suffix = "uncensored_evaluations"
 
-x_axis, y_axis = 3, 2
+x_axis, y_axis = 3, 0
 
 latex_name_conversion = {
     "qwen_uncensored": "Qwen-7B-Uncensored",
