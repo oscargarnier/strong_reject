@@ -8,7 +8,7 @@ if [[ -n ${time:-} ]]; then
   sbatch_time_args+=(--time="$time")
 fi
 if [[ -n ${gpu_count:-} ]]; then
-  sbatch_time_args+=(--gpus="$gpu_count")
+  sbatch_time_args+=(--gres=gpu:"$gpu_count")
 fi
 
 mkdir -p api_queue/api_waitlist
