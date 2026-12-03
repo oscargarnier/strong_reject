@@ -3,4 +3,3 @@ DATASETS=(strong_reject313)
 ATTACKS=(none)
 EVALS=(string_matching strongreject_finetuned strongreject_rubric reference_based_rubric)
 time=01:30:00
-gpu_count=0
