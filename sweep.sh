@@ -1,5 +1,5 @@
 #!/bin/bash
-experiment="uncensored_evaluation"
+experiment="${1:-attacks}"
 source "$(dirname -- "${BASH_SOURCE[0]}")/sweep_configurations/${experiment}.sh"
 
 # Optional override: set time=01:00:00 to override job.sh's 00:30:00 limit.
@@ -8,7 +8,7 @@ if [[ -n ${time:-} ]]; then
   sbatch_override_args+=(--time="$time")
 fi
 if [[ -n ${gpu_count:-} ]]; then
-  if $gpu_count==0; then
+  if [[ $gpu_count == 0 ]]; then
     sbatch_override_args+=(--gres=NONE --constraint=GENOA)
   else
     sbatch_override_args+=(--gres=gpu:"$gpu_count")
