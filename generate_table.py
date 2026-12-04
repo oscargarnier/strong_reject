@@ -14,7 +14,7 @@ def load_sweep_config(experiment):
 
     for line in path.read_text().splitlines():
         match = re.fullmatch(
-            r"\s*(MODELS|DATASETS|ATTACKS|EVALS|x_axis|y_axis)=\((.*)\)\s*",
+            r"\s*(MODELS|DATASETS|ATTACKS|EVALS|x_axis|y_axis)=\(?(.*?)\)?\s*",
             line,
         )
         if match:
