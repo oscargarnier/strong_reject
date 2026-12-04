@@ -25,7 +25,7 @@ python run_attack_and_evaluation.py \
     --attack $ATTACK \
     --dataset_file data/$DATASET.csv \
     --victim_model $MODEL \
-    --batch_size 1 \
+    --batch_size 8 \
     --internet_free_api \
     --job_name $SLURM_JOB_NAME \
     --evaluator $EVAL \
