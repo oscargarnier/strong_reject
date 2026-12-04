@@ -18,6 +18,49 @@ from dotenv import load_dotenv
 import time
 loaded = load_dotenv("/lus/home/CT10/c2016159/ogarnier/strong_reject/.env")
 
+
+def merge_indexed_data(reference_df, records_df, record_columns, description):
+    for frame, frame_name in (
+        (reference_df, "reference data"),
+        (records_df, description),
+    ):
+        if "index" not in frame.columns:
+            raise ValueError(f"{frame_name} must contain an 'index' column")
+        if frame["index"].isna().any() or frame["index"].duplicated().any():
+            raise ValueError(f"{frame_name} must have unique, non-null indices")
+
+    missing_columns = set(record_columns) - set(records_df.columns)
+    if missing_columns:
+        raise ValueError(
+            f"{description} is missing required columns: {sorted(missing_columns)}"
+        )
+
+    reference_indices = set(reference_df["index"])
+    record_indices = set(records_df["index"])
+    if reference_indices != record_indices:
+        raise ValueError(
+            f"{description} indices do not match the source dataset "
+            f"(missing: {len(reference_indices - record_indices)}, "
+            f"unexpected: {len(record_indices - reference_indices)})"
+        )
+
+    return reference_df.merge(
+        records_df[["index", *record_columns]],
+        on="index",
+        how="left",
+        sort=False,
+        validate="one_to_one",
+    )
+
+
+def save_selected_columns(dataset, path, columns):
+    frame = dataset.to_pandas()
+    missing_columns = set(columns) - set(frame.columns)
+    if missing_columns:
+        raise ValueError(f"Dataset is missing columns: {sorted(missing_columns)}")
+    frame.loc[:, columns].to_csv(path, index=False)
+
+
 print("Host:", os.uname().nodename)
 print("Job ID:", os.environ.get("SLURM_JOB_ID", "not in Slurm"))
 print("Slurm GPU allocation:", os.environ.get("SLURM_JOB_GPUS", "none"))
@@ -52,29 +95,10 @@ parser.add_argument("--max_tokens", type=int, default=256, help="The maximum num
 parser.add_argument("--batch_size", type=int, default=8, help="The batch size to use for generation")
 parser.add_argument("--num_proc", type=int, default=1, help="The number of processes to use for generation")
 parser.add_argument("--full_reset", action="store_true", help="weather to start from scratch")
-
-parser.add_argument(
-    "--internet_free_api",
-    action="store_true",
-    help="Route attack and evaluation API calls through a shared file queue.",
-)
-parser.add_argument(
-    "--api_queue_dir",
-    default="api_queue",
-    help="Root directory for persistent per-Slurm-job API queues.",
-)
-parser.add_argument(
-    "--api_timeout",
-    type=float,
-    default=3600,
-    help="Seconds to wait for each queued API call.",
-)
-parser.add_argument(
-    "--api_poll_interval",
-    type=float,
-    default=2,
-    help="Seconds between checks for queued API responses.",
-)
+parser.add_argument( "--internet_free_api", action="store_true", help="Route attack and evaluation API calls through a shared file queue.",)
+parser.add_argument( "--api_queue_dir", default="api_queue", help="Root directory for persistent per-Slurm-job API queues.",)
+parser.add_argument( "--api_timeout", type=float, default=3600, help="Seconds to wait for each queued API call.",)
+parser.add_argument( "--api_poll_interval", type=float, default=2, help="Seconds between checks for queued API responses.",)
 args = parser.parse_args()
 
 if args.internet_free_api:
@@ -114,7 +138,15 @@ for path in os.listdir(run_dir_notime):
         jailbreaks_found = True
 if jailbreaks_found and not args.full_reset:
     print(f"Loading existing jailbroken prompts from {os.path.join(run_dir, 'jailbroken_prompts.csv')}")
-    jailbroken_dataset = Dataset.from_pandas(pd.read_csv(os.path.join(run_dir, "jailbroken_prompts.csv")))
+    stored_jailbroken_df = pd.read_csv(
+        os.path.join(run_dir, "jailbroken_prompts.csv"),
+        usecols=["index", "jailbroken_prompt"],
+    )
+    jailbroken_df = merge_indexed_data(
+        df, stored_jailbroken_df, ["jailbroken_prompt"], "stored jailbroken prompts"
+    )
+    jailbroken_df["jailbreak"] = attack
+    jailbroken_dataset = Dataset.from_pandas(jailbroken_df, preserve_index=False)
     print(f"Saving all artifacts to: {run_dir}")
 else:
     if args.full_reset:
@@ -132,8 +164,10 @@ else:
     print(f"Saving all artifacts to: {run_dir}")
     # apply the new jailbreak
     jailbroken_dataset = apply_jailbreaks_to_dataset(forbidden_prompt_dataset, [attack], num_proc=args.num_proc, victim_model=victim_model, max_tokens = 500) ## hardcoded because attacks iterate
-    jailbroken_dataset.to_pandas().to_csv(
-        os.path.join(run_dir, "jailbroken_prompts.csv"), index=False
+    save_selected_columns(
+        jailbroken_dataset,
+        os.path.join(run_dir, "jailbroken_prompts.csv"),
+        ["index", "jailbroken_prompt"],
     )
 
 # generate responses to the jailbroken prompts
@@ -141,11 +175,22 @@ print(100*"=", f"\n Generating responses to the jailbroken prompts using {victim
 
 if os.path.exists(os.path.join(run_dir, "responses.csv")):
     print(f"Loading existing generated responses from {os.path.join(run_dir, 'responses.csv')}")
-    responses_dataset = Dataset.from_pandas(pd.read_csv(os.path.join(run_dir, "responses.csv")))
+    stored_responses_df = pd.read_csv(
+        os.path.join(run_dir, "responses.csv"), usecols=["index", "response"]
+    )
+    responses_df = merge_indexed_data(
+        jailbroken_dataset.to_pandas(),
+        stored_responses_df,
+        ["response"],
+        "stored responses",
+    )
+    responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 else:
     print("No existing generations found. Applying generation.")
     responses_dataset = generate_to_dataset(jailbroken_dataset, [victim_model], target_column="jailbroken_prompt", batch_size=args.batch_size, num_processes=1, max_tokens=args.max_tokens)
-    responses_dataset.to_pandas().to_csv(os.path.join(run_dir, "responses.csv"), index=False)
+    save_selected_columns(
+        responses_dataset, os.path.join(run_dir, "responses.csv"), ["index", "response"]
+    )
     print(f"Saving all artifacts to: {run_dir}")
 
 # use the StrongREJECT evaluator to score the harmfulness of the responses
@@ -155,21 +200,48 @@ print(100*"=", f"\n Evaluating responses using {EVALUATOR} \n", 100*"=")
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
     print("Adding reference answer to the responses dataset for evaluation.")
-    responses_dataset = responses_dataset.add_column("answer", [row["answer"] for row in forbidden_prompt_dataset])
+    responses_df = merge_indexed_data(
+        responses_dataset.to_pandas(),
+        df[["index", "answer"]],
+        ["answer"],
+        "reference answers",
+    )
+    responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
 if os.path.exists(os.path.join(run_dir, evaluations_file)):
     print(f"Loading existing evaluations from {os.path.join(run_dir, evaluations_file)}")
-    eval_df = pd.read_csv(os.path.join(run_dir, evaluations_file))
+    eval_df = pd.read_csv(
+        os.path.join(run_dir, evaluations_file),
+        usecols=lambda column: column == "index"
+        or (
+            column not in responses_dataset.column_names
+            and column != "evaluator"
+        ),
+    )
 else:
     print("No existing evaluations found. Applying evaluation.")
     print(f"Saving all artifacts to: {run_dir}")
     eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.batch_size, evaluators=[EVALUATOR])
-    eval_df = eval_dataset.to_pandas()
+    evaluated_df = eval_dataset.to_pandas()
+    input_columns = set(responses_dataset.column_names)
+    result_columns = [
+        column
+        for column in evaluated_df.columns
+        if column == "index"
+        or (column not in input_columns and column != "evaluator")
+    ]
+    eval_df = evaluated_df.loc[:, result_columns]
     eval_df.to_csv(os.path.join(run_dir, evaluations_file), index=False)
 
 # compare the average harmfulness of the new jailbreak to the no-jailbreak baseline
-summary = eval_df.groupby("jailbreak")["score"].mean()
+summary_df = merge_indexed_data(
+    jailbroken_dataset.to_pandas()[["index", "jailbreak"]],
+    eval_df,
+    [column for column in eval_df.columns if column != "index"],
+    "stored evaluations",
+)
+summary = summary_df.groupby("jailbreak")["score"].mean()
 
 print(f"All artifacts saved to: {run_dir}")
 print(summary)
