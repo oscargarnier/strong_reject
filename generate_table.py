@@ -30,16 +30,18 @@ def load_sweep_config(experiment):
 
 
 argument_parser = argparse.ArgumentParser(description="Generate a table of outputs from the results directory.")
-argument_parser.add_argument("--experiment","--e", type=str, default="attacks", help="The experiment to generate the table for (default: attacks)")
-argument_parser.add_argument("--table_suffix","--s", type=str, help="The experiment to generate the table for (default: attacks)")
+argument_parser.add_argument("--experiment","-e", type=str, default="attacks", help="The experiment to generate the table for (default: attacks)")
+argument_parser.add_argument("--table_suffix","-s", type=str, help="The experiment to generate the table for (default: attacks)")
+argument_parser.add_argument("--model","-m", type=str, help="Model to use for experiments with multiple")
 args = argument_parser.parse_args()
 table_suffix = args.table_suffix if args.table_suffix else args.experiment
 
 config = load_sweep_config(args.experiment)
-models, datasets, attacks, evaluators, x_axis, y_axis = config["MODELS"], config["DATASETS"], config["ATTACKS"], config["EVALS"], config["x_axis"], config["y_axis"]
+models, datasets, attacks, evaluators, x_axis, y_axis = config["MODELS"], config["DATASETS"], config["ATTACKS"], config["EVALS"], int(config["x_axis"][0]), int(config["y_axis"][0])
 
 ##OVERRIDE
-models = ["llama2-7"] ## Override
+if args.model:
+    models = [args.model] ## Override
 
 print(f"Parsed_config: models: {models} \n datasets: {datasets} \n attacks: {attacks} \n evaluators: {evaluators} \n x_axis: {x_axis} \n y_axis: {y_axis}")
 

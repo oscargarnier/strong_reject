@@ -7,3 +7,7 @@ strong_env
 api_queue
 tables/
 repo-backup.git
+logs.bak
+logs
+results.bak
+results
