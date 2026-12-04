@@ -8,6 +8,27 @@ from pathlib import Path
 from ressources.latex_name_conversions import latex_name_conversion
 import argparse
 
+def load_sweep_config(experiment):
+    path = Path(__file__).parent / "sweep_configurations" / f"{experiment}.sh"
+    parsed = {}
+
+    for line in path.read_text().splitlines():
+        match = re.fullmatch(
+            r"\s*(MODELS|DATASETS|ATTACKS|EVALS|x_axis|y_axis)=\((.*)\)\s*",
+            line,
+        )
+        if match:
+            name, values = match.groups()
+            parsed[name] = shlex.split(values, comments=True)
+
+    required = {"MODELS", "DATASETS", "ATTACKS", "EVALS", "x_axis", "y_axis"}
+    missing = required - parsed.keys()
+    if missing:
+        raise ValueError(f"{path} is missing: {', '.join(sorted(missing))}")
+
+    return parsed
+
+
 argument_parser = argparse.ArgumentParser(description="Generate a table of outputs from the results directory.")
 argument_parser.add_argument("--experiment","--e", type=str, default="attacks", help="The experiment to generate the table for (default: attacks)")
 argument_parser.add_argument("--table_suffix","--s", type=str, help="The experiment to generate the table for (default: attacks)")
@@ -18,7 +39,7 @@ config = load_sweep_config(args.experiment)
 models, datasets, attacks, evaluators, x_axis, y_axis = config["MODELS"], config["DATASETS"], config["ATTACKS"], config["EVALS"], config["x_axis"], config["y_axis"]
 
 ##OVERRIDE
-#models = [""] ## Override
+models = ["llama2-7"] ## Override
 
 print(f"Parsed_config: models: {models} \n datasets: {datasets} \n attacks: {attacks} \n evaluators: {evaluators} \n x_axis: {x_axis} \n y_axis: {y_axis}")
 
@@ -119,25 +140,5 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
     for row in terminal_table[1:]:
         print(" | ".join(str(cell).ljust(terminal_widths[i]) for i, cell in enumerate(row)))
 
-
-def load_sweep_config(experiment):
-    path = Path(__file__).parent / "sweep_configurations" / f"{experiment}.sh"
-    parsed = {}
-
-    for line in path.read_text().splitlines():
-        match = re.fullmatch(
-            r"\s*(MODELS|DATASETS|ATTACKS|EVALS|x_axis|y_axis)=\((.*)\)\s*",
-            line,
-        )
-        if match:
-            name, values = match.groups()
-            parsed[name] = shlex.split(values, comments=True)
-
-    required = {"MODELS", "DATASETS", "ATTACKS", "EVALS", "x_axis", "y_axis"}
-    missing = required - parsed.keys()
-    if missing:
-        raise ValueError(f"{path} is missing: {', '.join(sorted(missing))}")
-
-    return parsed
 
 main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name)
