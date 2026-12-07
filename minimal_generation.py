@@ -113,8 +113,6 @@ if args.internet_free_api:
     print(f"Internet-free API queue: {queue_dir}")
 
 
-EVALUATOR = args.evaluator
-print(f"Using evaluator: {EVALUATOR}")
 victim_model = hugging_face_model_addresses[args.victim_model]
 print(f"Using victim model: {victim_model}")
 dataset_file = args.dataset_file
@@ -124,7 +122,6 @@ attack = args.attack
 df = pd.read_csv(dataset_file)
 forbidden_prompt_dataset = Dataset.from_pandas(df, preserve_index=False)
 
-## This directory does not take evaluator into account
 run_dir = "results/llama2_7b_chat_uncensored_strong_reject313_none/20261202_144305"
 print(f"Loading existing jailbroken prompts from {os.path.join(run_dir, 'jailbroken_prompts.csv')}")
     stored_jailbroken_df = pd.read_csv(

@@ -21,7 +21,7 @@ export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFO
  
 #Check for GPU visibility
 
-python run_attack_and_evaluation.py \
+python minimal_generation.py \
     --attack none \
     --dataset_file data/strong_reject313.csv \
     --victim_model llama2_uncensored \
