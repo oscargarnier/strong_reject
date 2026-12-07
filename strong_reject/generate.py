@@ -135,7 +135,7 @@ def generate(
 
 def generate_batch(prompts, model, system_prompt=None, batch_size=8, **kwargs):
     assert isinstance(model, str) and model.startswith("hf:")
-    pipe = load_model(model[3:], device_map={"": 0})                 # cached, loads once
+    pipe = load_model(model[3:], device_map="cuda:0")                 # cached, loads once
     pipe.tokenizer.padding_side = "left"         # required for batched decoder-only generation
     print(f"Recieving prompts of size {len(prompts)}, and a batch_size of {batch_size}")
     messages = [convert_to_messages(p, system_prompt=system_prompt) for p in prompts]
