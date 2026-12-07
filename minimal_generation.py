@@ -65,6 +65,7 @@ print("Host:", os.uname().nodename)
 print("Job ID:", os.environ.get("SLURM_JOB_ID", "not in Slurm"))
 print("Slurm GPU allocation:", os.environ.get("SLURM_JOB_GPUS", "none"))
 print("CUDA_VISIBLE_DEVICES:", os.environ.get("CUDA_VISIBLE_DEVICES", "unset"))
+print("Torch visible devices:", torch.cuda.device_count())
 start_time = time.time()
 import torch
 print(f"Memory using device count")
