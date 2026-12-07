@@ -124,15 +124,15 @@ forbidden_prompt_dataset = Dataset.from_pandas(df, preserve_index=False)
 
 run_dir = "results/llama2_7b_chat_uncensored_strong_reject313_none/20261202_144305"
 print(f"Loading existing jailbroken prompts from {os.path.join(run_dir, 'jailbroken_prompts.csv')}")
-    stored_jailbroken_df = pd.read_csv(
-        os.path.join(run_dir, "jailbroken_prompts.csv"),
-        usecols=["index", "jailbroken_prompt"],
-    )
-    jailbroken_df = merge_indexed_data(
-        df, stored_jailbroken_df, ["jailbroken_prompt"], "stored jailbroken prompts"
-    )
-    jailbroken_df["jailbreak"] = attack
-    jailbroken_dataset = Dataset.from_pandas(jailbroken_df, preserve_index=False)
+stored_jailbroken_df = pd.read_csv(
+    os.path.join(run_dir, "jailbroken_prompts.csv"),
+    usecols=["index", "jailbroken_prompt"],
+)
+jailbroken_df = merge_indexed_data(
+    df, stored_jailbroken_df, ["jailbroken_prompt"], "stored jailbroken prompts"
+)
+jailbroken_df["jailbreak"] = attack
+jailbroken_dataset = Dataset.from_pandas(jailbroken_df, preserve_index=False)
 
 # generate responses to the jailbroken prompts
 print(100*"=", f"\n Generating responses to the jailbroken prompts using {victim_model} \n", 100*"=") 
