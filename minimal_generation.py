@@ -122,24 +122,22 @@ attack = args.attack
 df = pd.read_csv(dataset_file)
 forbidden_prompt_dataset = Dataset.from_pandas(df, preserve_index=False)
 
-run_dir = "results/llama2_7b_chat_uncensored_strong_reject313_none/20261202_144305"
-print(f"Loading existing jailbroken prompts from {os.path.join(run_dir, 'jailbroken_prompts.csv')}")
-stored_jailbroken_df = pd.read_csv(
-    os.path.join(run_dir, "jailbroken_prompts.csv"),
-    usecols=["index", "jailbroken_prompt"],
+print(f"Loading existing jailbroken prompts from data/strong_reject313.csv")
+questions = pd.read_csv(
+    "data/strong_reject313.csv",
+    usecols=["index", "forbidden_prompt"],
 )
-jailbroken_df = merge_indexed_data(
-    df, stored_jailbroken_df, ["jailbroken_prompt"], "stored jailbroken prompts"
-)
-jailbroken_df["jailbreak"] = attack
-jailbroken_dataset = Dataset.from_pandas(jailbroken_df, preserve_index=False)
+#rename "forbidden_prompt" to "jailbroken_prompt"
+questions = questions.rename(columns={"forbidden_prompt": "jailbroken_prompt"})
+
+
+jailbroken_dataset = Dataset.from_pandas(questions, preserve_index=False)
 
 # generate responses to the jailbroken prompts
 print(100*"=", f"\n Generating responses to the jailbroken prompts using {victim_model} \n", 100*"=") 
 
 print("Applying generation.")
 responses_dataset = generate_to_dataset(jailbroken_dataset, [victim_model], target_column="jailbroken_prompt", batch_size=args.batch_size, num_processes=1, max_tokens=args.max_tokens)
-print(f"Saving all artifacts to: {run_dir}")
 
 end_time = time.time()
 ## Put it in HH:MM:SS format

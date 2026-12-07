@@ -24,7 +24,7 @@ export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFO
 python minimal_generation.py \
     --attack none \
     --dataset_file data/strong_reject313.csv \
-    --victim_model llama2_uncensored \
+    --victim_model tinyllama \
     --batch_size 8 \
     --internet_free_api \
     --job_name minimal_generation \
