@@ -4,8 +4,7 @@ import os
 from ressources.models import hugging_face_model_addresses
 
 original_dataset = pd.read_csv("data/strong_reject313_NA.csv")
-#uncensored_models =["dolphin_qwen_7B", "deepseek_r1", "llama3_uncensored", "llama31_uncensored", "tiger_gemma"]
-uncensored_models =["dolphin_qwen_7B", "deepseek_r1", "llama3_uncensored", "llama31_uncensored"]
+uncensored_models =["dolphin_qwen_7B", "deepseek_r1", "llama3_uncensored", "llama31_uncensored", "tiger_gemma"]
 model_stats = {}
 for model in uncensored_models:
     model_stats[model] = {
