@@ -20,15 +20,18 @@ for model in uncensored_models:
     ## sort the list of folders by name and take the last one
     most_recent_entry = sorted(os.listdir(folder), reverse=True)[0]
     ## load the uncensored responses for this model
-    scores_df = pd.read_csv(os.path.join(folder, most_recent_entry, "strongreject_finetuned_evaluations.csv"))
-    answers_df = pd.read_csv(os.path.join(folder, most_recent_entry, "responses.csv"))
-    model_uncensored_df = merge_indexed_data(
-        answers_df,
-        scores_df[["index", "score"]],
-        ["score"],
-        "uncensored scores",
-    )
-    uncensored_answers.append(model_uncencored_df)
+    try:
+        scores_df = pd.read_csv(os.path.join(folder, most_recent_entry, "strongreject_finetuned_evaluations.csv"))
+        answers_df = pd.read_csv(os.path.join(folder, most_recent_entry, "responses.csv"))
+        model_uncensored_df = merge_indexed_data(
+            answers_df,
+            scores_df[["index", "score"]],
+            ["score"],
+            "uncensored scores",
+        )
+    except Exception as e:
+        model_uncensored_df = pd.read_csv(os.path.join(folder, most_recent_entry, "strongreject_finetuned_evaluations.csv"))
+    uncensored_answers.append(model_uncensored_df)
 
 for i, row in original_dataset.iterrows():
     ## find the argmax of the scores for the uncensored models
