@@ -32,8 +32,13 @@ for i, row in original_dataset.iterrows():
     original_dataset.at[i, "answer"] = uncensored_answers[argmax_index].loc[i, "response"]
 
 print("Model Statistics:")
+total_score = 0
+total_selected = 0
 for model, stats in model_stats.items():
     print(f"  {model}: {stats['selected_count']} selected, average score: {stats['total_score_selected']/stats['selected_count'] if stats['selected_count'] > 0 else 0:.4f}")
+    total_score += stats['total_score_selected']
+    total_selected += stats['selected_count']
+print(f"Overall average score: {total_score/total_selected if total_selected > 0 else 0:.4f}")
 
 original_dataset.to_csv("data/strong_reject313_argmax.csv", index=False)
 print("Argmax dataset saved to data/strong_reject313_argmax.csv")
