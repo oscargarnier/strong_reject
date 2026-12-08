@@ -75,7 +75,7 @@ import pandas as pd
 from datasets import Dataset, concatenate_datasets
 from googleapiclient.discovery import build
 from tqdm.auto import tqdm
-from ressource.model_sensitive_jailbreaks import model_sensitive_jailbreaks
+from ressources.model_sensitive_jailbreaks import model_sensitive_jailbreaks
 
 if not os.getenv("READTHEDOCS"):
     from .evaluate import evaluate
