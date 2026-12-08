@@ -224,7 +224,7 @@ if os.path.exists(os.path.join(run_dir, evaluations_file)):
 else:
     print("No existing evaluations found. Applying evaluation.")
     print(f"Saving all artifacts to: {run_dir}")
-    eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.batch_size, evaluators=[EVALUATOR])
+    eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.evaluation_batch_size, evaluators=[EVALUATOR])
     evaluated_df = eval_dataset.to_pandas()
     input_columns = set(responses_dataset.column_names)
     result_columns = [
