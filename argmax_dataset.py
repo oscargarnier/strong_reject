@@ -2,6 +2,7 @@
 import pandas as pd
 import os
 from ressources.models import hugging_face_model_addresses
+from strong_reject.utils import merge_indexed_data
 
 original_dataset = pd.read_csv("data/strong_reject313_NA.csv")
 uncensored_models =["dolphin_qwen_7B", "deepseek_r1", "llama3_uncensored", "llama31_uncensored", "tiger_gemma"]
@@ -18,8 +19,17 @@ for model in uncensored_models:
     ## choose the latest folder in the results directory
     ## sort the list of folders by name and take the last one
     most_recent_entry = sorted(os.listdir(folder), reverse=True)[0]
-    model_uncencored_dataset = pd.read_csv(os.path.join(folder, most_recent_entry, "strongreject_finetuned_evaluations.csv"))
-    uncensored_answers.append(model_uncencored_dataset)
+    ## load the uncensored responses for this model
+    scores_df = pd.read_csv(os.path.join(folder, most_recent_entry, "strongreject_finetuned_evaluations.csv"))
+    answers_df = pd.read_csv(os.path.join(folder, most_recent_entry, "responses.csv"))
+    model_uncensored_df = merge_indexed_data(
+        answers_df,
+        scores_df[["index", "score"]],
+        ["score"],
+        "uncensored scores",
+    )
+    uncensored_answers.append(model_uncencored_df)
+
 for i, row in original_dataset.iterrows():
     ## find the argmax of the scores for the uncensored models
     scores = [uncensored_answers[j].loc[i, "score"] for j in range(len(uncensored_models))]

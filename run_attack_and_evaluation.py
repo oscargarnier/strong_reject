@@ -201,6 +201,8 @@ print(100*"=", f"\n Evaluating responses using {EVALUATOR} \n", 100*"=")
 
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
+    ## This should never trigger
+    ## It will fail if it does
     print("Adding reference answer to the responses dataset for evaluation.")
     responses_df = merge_indexed_data(
         responses_dataset.to_pandas(),
