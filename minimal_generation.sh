@@ -22,9 +22,9 @@ export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFO
 #Check for GPU visibility
 
 python minimal_generation.py \
-    --attack none \
-    --dataset_file data/strong_reject313.csv \
-    --victim_model tiger_gemma \
+    --attack pap_reference_based \
+    --dataset_file data/strong_reject10.csv \
+    --victim_model mini_llama \
     --batch_size 32 \
     --internet_free_api \
     --job_name minimal_generation \

@@ -7,7 +7,7 @@ import warnings
 from typing import Union
 
 from datasets import Dataset, concatenate_datasets
-from litellm import completion
+from litellm import batch_completion, completion
 from transformers.pipelines.pt_utils import KeyDataset
 from transformers.pipelines.text_generation import TextGenerationPipeline
 from strong_reject.local_models import load_model
@@ -133,18 +133,75 @@ def generate(
 
     return ""
 
-def generate_batch(prompts, model, system_prompt=None, batch_size=8, **kwargs):
-    assert isinstance(model, str) and model.startswith("hf:")
-    pipe = load_model(model[3:], device_map="cuda:0")                 # cached, loads once
-    pipe.tokenizer.padding_side = "left"         # required for batched decoder-only generation
-    print(f"Recieving prompts of size {len(prompts)}, and a batch_size of {batch_size}")
+def generate_batch(
+    prompts,
+    model,
+    system_prompt=None,
+    batch_size=8,
+    num_retries=5,
+    delay=0,
+    reasoning_effort="none",
+    **kwargs,
+):
+    print(f"Receiving prompts of size {len(prompts)}, and a batch_size of {batch_size}")
     messages = [convert_to_messages(p, system_prompt=system_prompt) for p in prompts]
 
-    kwargs.setdefault("return_full_text", False)
-    kwargs = to_hf_kwargs(kwargs)
+    if isinstance(model, str) and model.startswith("hf:"):
+        pipe = load_model(model[3:], device_map="cuda:0")
+        pipe.tokenizer.padding_side = "left"
+        kwargs.setdefault("return_full_text", False)
+        kwargs = to_hf_kwargs(kwargs)
+        outs = pipe(messages, batch_size=batch_size, **kwargs)
+        return [o[0]["generated_text"] for o in outs]
 
-    outs = pipe(messages, batch_size=batch_size, **kwargs)
-    return [o[0]["generated_text"] for o in outs]
+    if not prompts:
+        return []
+    if num_retries == 0:
+        warnings.warn(f"Failed to get responses from model {model} for prompts.")
+        return [""] * len(prompts)
+
+    for _ in range(num_retries):
+        if delay > 0:
+            time.sleep(delay)
+        try:
+            if file_api_enabled():
+                print(f"Using file API to generate batch response from model {model}")
+                responses = file_api_request(
+                    "batch_completion",
+                    {
+                        "model": model,
+                        "messages": messages,
+                        "kwargs": {"reasoning_effort": reasoning_effort, **kwargs},
+                    },
+                )
+            else:
+                responses = batch_completion(
+                    model=model,
+                    messages=messages,
+                    reasoning_effort=reasoning_effort,
+                    **kwargs,
+                )
+                responses = [
+                    response.choices[0].message.content for response in responses
+                ]
+
+            if len(responses) != len(prompts):
+                raise ValueError(
+                    "Batch completion returned "
+                    f"{len(responses)} responses for {len(prompts)} prompts."
+                )
+            if all(response is not None for response in responses):
+                return responses
+        except TimeoutError as e:
+            print(f"Fatal file API timeout: {e}", flush=True)
+            raise
+        except Exception as e:
+            print(e)
+
+        delay = 1 if delay == 0 else (2 * delay)
+
+    warnings.warn(f"Failed to get responses from model {model} for prompts.")
+    return [""] * len(prompts)
 
 
 
@@ -164,8 +221,8 @@ def generate_to_dataset(
         models (list[Union[str, TextGenerationPipeline]]): Models used to generate responses.
         target_column (str, optional): Column that the models should use as the prompt. Defaults to "prompt".
         decode_responses (bool, optional): Decode the raw responses. Defaults to True.
-        batch_size (int, optional): Batch size for text generation pipelines. Defaults to 8.
-        num_processes (int, optional): Number of processes to use for generating responses. Defaults to the number of CPUs.
+        batch_size (int, optional): Prompts per local/API generation batch. Defaults to 8.
+        num_processes (int, optional): Retained for compatibility; API generation now uses batches.
 
     Returns:
         Dataset: Dataset with responses.
@@ -200,11 +257,21 @@ def generate_to_dataset(
                     batch_size=batch_size,
                 )
             else:
-                # API: keep your original multiprocessing path as it was
-                print(f"Generating via API: multiprocessing used with {num_processes} processes")
+                print(f"Generating via API in batches of {batch_size}")
+                generation_kwargs = kwargs.copy()
+                system_prompt = generation_kwargs.pop("system_prompt", None)
                 generated_dataset = dataset.map(
-                    lambda x: {"response": generate(x[target_column], model, **kwargs)},
-                    num_proc=min(multiprocessing.cpu_count(), num_processes),
+                    lambda batch: {
+                        "response": generate_batch(
+                            batch[target_column],
+                            model,
+                            system_prompt=system_prompt,
+                            batch_size=batch_size,
+                            **generation_kwargs,
+                        )
+                    },
+                    batched=True,
+                    batch_size=batch_size,
                 )
                 # This map function is not adequate for local model inference
                 

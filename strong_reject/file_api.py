@@ -49,7 +49,7 @@ def enabled() -> bool:
     return _job_queue is not None
 
 
-def request(operation: str, payload: dict[str, Any]) -> dict[str, Any]:
+def request(operation: str, payload: dict[str, Any]) -> Any:
     """Submit one request and wait without deleting queue history."""
     _configure_from_environment()
     if _job_queue is None:

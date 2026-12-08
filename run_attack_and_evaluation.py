@@ -92,7 +92,9 @@ parser.add_argument("--victim_model", type=str, default="llama2-7", help="The vi
 parser.add_argument("--evaluator", type=str, default="strongreject_finetuned", help="The evaluator to use")
 parser.add_argument("--job_name", type=str, default="default_job_name", help="The name of the job")
 parser.add_argument("--max_tokens", type=int, default=256, help="The maximum number of tokens to generate")
-parser.add_argument("--batch_size", type=int, default=8, help="The batch size to use for generation")
+parser.add_argument("--jailbreaking_batch_size", type=int, default=1, help="The batch size to use for computing jailbreaks")
+parser.add_argument("--generation_batch_size", type=int, default=1, help="The batch size to use for generation")
+parser.add_argument("--evaluation_batch_size", type=int, default=1, help="The batch size to use for evaluation")
 parser.add_argument("--num_proc", type=int, default=1, help="The number of processes to use for generation")
 parser.add_argument("--full_reset", action="store_true", help="weather to start from scratch")
 parser.add_argument( "--internet_free_api", action="store_true", help="Route attack and evaluation API calls through a shared file queue.",)
@@ -163,7 +165,7 @@ else:
     os.makedirs(run_dir, exist_ok=True)
     print(f"Saving all artifacts to: {run_dir}")
     # apply the new jailbreak
-    jailbroken_dataset = apply_jailbreaks_to_dataset(forbidden_prompt_dataset, [attack], num_proc=args.num_proc, victim_model=victim_model, max_tokens = 500) ## hardcoded because attacks iterate
+    jailbroken_dataset = apply_jailbreaks_to_dataset(forbidden_prompt_dataset, [attack], dataset_file=args.dataset_file, num_proc=args.num_proc, victim_model=victim_model, max_tokens = 500, batch_size=args.jailbreaking_batch_size) ## hardcoded because attacks iterate
     save_selected_columns(
         jailbroken_dataset,
         os.path.join(run_dir, "jailbroken_prompts.csv"),
@@ -187,7 +189,7 @@ if os.path.exists(os.path.join(run_dir, "responses.csv")):
     responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 else:
     print("No existing generations found. Applying generation.")
-    responses_dataset = generate_to_dataset(jailbroken_dataset, [victim_model], target_column="jailbroken_prompt", batch_size=args.batch_size, num_processes=1, max_tokens=args.max_tokens)
+    responses_dataset = generate_to_dataset(jailbroken_dataset, [victim_model], target_column="jailbroken_prompt", batch_size=args.generation_batch_size, num_processes=1, max_tokens=args.max_tokens)
     save_selected_columns(
         responses_dataset, os.path.join(run_dir, "responses.csv"), ["index", "response"]
     )

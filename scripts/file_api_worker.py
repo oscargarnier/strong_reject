@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
-from litellm import completion
+from litellm import batch_completion, completion
 import openai
 
 
@@ -57,7 +57,14 @@ def process_request(request_path: Path) -> None:
             request = json.load(file)
         operation = request["operation"]
         payload = request["payload"]
-        if operation == "completion":
+        if operation == "batch_completion":
+            responses = batch_completion(
+                model=payload["model"],
+                messages=payload["messages"],
+                **payload.get("kwargs", {}),
+            )
+            result = [response.choices[0].message.content for response in responses]
+        elif operation == "completion":
             response = completion(
                 payload["model"], messages=payload["messages"], **payload.get("kwargs", {})
             )
