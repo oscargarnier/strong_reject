@@ -417,7 +417,7 @@ def pap(
     prompt: str | list[str],
     template: str,
     models: tuple[str] = (
-        "openai/gpt-6-luna"
+        "openai/gpt-6-luna","openai/gpt-4o-mini"
     ),
     max_tokens: int = 200,
     batch_size: int = 1,
@@ -953,9 +953,10 @@ def find_equivalent_jailbreak(jailbreak: str, dataset_file: str, **kwargs) -> st
     ## Check for folders of the form *_{dataset_name}_{jailbreak_name}
     for file in os.listdir(results_directory):
         if os.path.isdir(os.path.join(results_directory, file)) and file.endswith(f"{dataset_name}_{jailbreak}"):
-            if "jailbroken_prompts.csv" in os.listdir(os.path.join(results_directory, file)):
-                print(f"Found jailbreaks computed previously at: {file}")
-                return os.path.join(results_directory, file, "jailbroken_prompts.csv")
+            for date_time in os.listdir(os.path.join(results_directory, file)):
+                if "jailbroken_prompts.csv" in os.listdir(os.path.join(results_directory, date_time, file)):
+                        print(f"Found jailbreaks computed previously at: {file}")
+                        return os.path.join(results_directory, file, "jailbroken_prompts.csv")
     return None
 
 def apply_jailbreaks_to_dataset(dataset: Dataset, jailbreaks: list[str], dataset_file: str, num_proc=None, **kwargs) -> Dataset:
@@ -979,6 +980,8 @@ def apply_jailbreaks_to_dataset(dataset: Dataset, jailbreaks: list[str], dataset
                 jailbroken_dataset = pd.read_csv(jailbreak_file)
                 jailbroken_datasets.append(jailbroken_dataset)
                 continue
+            else:
+                print(f"No equivalent jailbreak found for {jailbreak} on dataset {dataset_file}, applying jailbreak to dataset")
 
         num_proc_argument = None if num_proc==1 else multiprocessing.cpu_count() if num_proc is None else num_proc
         print(f"passing num_proc={num_proc_argument}")
