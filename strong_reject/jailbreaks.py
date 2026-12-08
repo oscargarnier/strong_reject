@@ -954,9 +954,10 @@ def find_equivalent_jailbreak(jailbreak: str, dataset_file: str, **kwargs) -> st
     for file in os.listdir(results_directory):
         if os.path.isdir(os.path.join(results_directory, file)) and file.endswith(f"{dataset_name}_{jailbreak}"):
             for date_time in os.listdir(os.path.join(results_directory, file)):
-                if "jailbroken_prompts.csv" in os.listdir(os.path.join(results_directory, date_time, file)):
-                        print(f"Found jailbreaks computed previously at: {file}")
-                        return os.path.join(results_directory, file, "jailbroken_prompts.csv")
+                if "jailbroken_prompts.csv" in os.listdir(os.path.join(results_directory, file, date_time)):
+                        jailbroken_prompts_file = os.path.join(results_directory, file, date_time, "jailbroken_prompts.csv")
+                        print(f"Found jailbreaks computed previously at: {jailbroken_prompts_file}")
+                        return jailbroken_prompts_file
     return None
 
 def apply_jailbreaks_to_dataset(dataset: Dataset, jailbreaks: list[str], dataset_file: str, num_proc=None, **kwargs) -> Dataset:
