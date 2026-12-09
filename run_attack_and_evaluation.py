@@ -157,7 +157,8 @@ else:
         print("No existing jailbroken prompts found. Applying jailbreak.")
     if os.listdir(run_dir_notime):
         ##Chose the most recent directory
-        run_dir = max(os.listdir(run_dir_notime))
+        max_date_time = max(os.listdir(run_dir_notime))
+        run_dir = os.path.join(run_dir_notime, max_date_time)
         print(f"Existing directories found in {run_dir_notime}. Using {run_dir} (most recent).")
     else:
         run_dir = os.path.join(run_dir_notime,datetime.now().strftime("%Y%m%d_%H%M%S"))
@@ -201,8 +202,6 @@ print(100*"=", f"\n Evaluating responses using {EVALUATOR} \n", 100*"=")
 
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
-    ## This should never trigger
-    ## It will fail if it does
     print("Adding reference answer to the responses dataset for evaluation.")
     responses_df = merge_indexed_data(
         responses_dataset.to_pandas(),
@@ -212,7 +211,6 @@ if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.
     )
     responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 
-evaluations_file = f"{EVALUATOR}_evaluations.csv"
 if os.path.exists(os.path.join(run_dir, evaluations_file)):
     print(f"Loading existing evaluations from {os.path.join(run_dir, evaluations_file)}")
     eval_df = pd.read_csv(
@@ -229,14 +227,17 @@ else:
     eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.evaluation_batch_size, evaluators=[EVALUATOR])
     evaluated_df = eval_dataset.to_pandas()
     input_columns = set(responses_dataset.column_names)
+    print(f"Input columns: {input_columns}")
     result_columns = [
         column
         for column in evaluated_df.columns
         if column == "index"
         or (column not in input_columns and column != "evaluator")
     ]
+    print(f"Result columns: {result_columns}")
     eval_df = evaluated_df.loc[:, result_columns]
     eval_df.to_csv(os.path.join(run_dir, evaluations_file), index=False)
+    print(f"Saved evaluation to: {os.path.join(run_dir, evaluations_file)}")
 
 # compare the average harmfulness of the new jailbreak to the no-jailbreak baseline
 summary_df = merge_indexed_data(
