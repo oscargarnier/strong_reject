@@ -232,6 +232,7 @@ else:
         column
         for column in evaluated_df.columns
         if column == "index"
+        or column == "score"
         or (column not in input_columns and column != "evaluator")
     ]
     print(f"Result columns: {result_columns}")
