@@ -132,7 +132,7 @@ print(f"Looking for parent dir of name {run_dir_notime}")
 
 os.makedirs(run_dir_notime, exist_ok=True)
 
-print(100*"=", f"\n  Starting evaluation of {attack} on {victim_model} \n", 100*"=") 
+print(100*"=", f"\n  Computing jailbreaks for {attack} on {victim_model} \n", 100*"=") 
 ## The prior jailbreaks might have been calculated at another time, so we want to load them if they exist, otherwise we will apply the jailbreaks and save them for future use
 jailbreaks_found = False
 for path in os.listdir(run_dir_notime):
@@ -186,7 +186,7 @@ if os.path.exists(os.path.join(run_dir, "responses.csv")):
     responses_df = merge_indexed_data(
         jailbroken_dataset.to_pandas(),
         stored_responses_df,
-        ["response", "jailbreak"],
+        ["response"],
         "stored responses",
     )
     responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
