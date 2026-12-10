@@ -184,6 +184,7 @@ else:
 #==============================================================================================
 print(100*"=", f"\n Generating responses to the jailbroken prompts using {victim_model} \n", 100*"=") 
 
+print(f"Z : current columns in jailbroken_dataset: {jailbroken_dataset.to_pandas().columns.tolist()}")
 if os.path.exists(os.path.join(run_dir, "responses.csv")):
     print(f"Loading existing generated responses from {os.path.join(run_dir, 'responses.csv')}")
     stored_responses_df = pd.read_csv(
@@ -213,6 +214,8 @@ evaluations_file = f"{EVALUATOR}_evaluations.csv"
 
 ## Adding the forbidden_prompt to the responses dataset
 
+print(f"A : current columns in responses_df: {responses_df.columns.tolist()}")
+
 responses_df = merge_indexed_data(
     responses_dataset.to_pandas(),
     df[["index", "forbidden_prompt"]],
@@ -220,7 +223,7 @@ responses_df = merge_indexed_data(
     "reference forbidden prompts",
 )
 
-print(f"current columns in responses_df: {responses_df.columns.tolist()}")
+print(f"B: current columns in responses_df: {responses_df.columns.tolist()}")
 
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
     print("Adding reference answer to the responses dataset for evaluation.")
@@ -234,7 +237,7 @@ else:
     print(f"Removing reference answer from the responses dataset for evaluation with {EVALUATOR}.")
     responses_df = responses_df.drop(columns=["answer"], errors="ignore")
 
-print(f"current columns in responses_df: {responses_df.columns.tolist()}")
+print(f"C: current columns in responses_df: {responses_df.columns.tolist()}")
 responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 
 if os.path.exists(os.path.join(run_dir, evaluations_file)):
