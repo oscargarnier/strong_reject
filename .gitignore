@@ -11,4 +11,5 @@ logs.bak
 logs
 results.bak
 results
+sweep_evaluation/*
 *cleaned.csv
