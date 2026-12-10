@@ -14,6 +14,12 @@ if [[ -n ${gpu_count:-} ]]; then
     sbatch_override_args+=(--gres=gpu:"$gpu_count")
   fi
 fi
+if [[ -n ${evaluation_batch_size:-} ]]; then
+  evaluation_batch_size="$evaluation_batch_size"
+else
+  evaluation_batch_size=32
+fi
+
 
 mkdir -p api_queue/api_waitlist
 if tmux has-session -t strong-reject-api 2>/dev/null; then
@@ -69,7 +75,7 @@ print(hugging_face_model_addresses[name].split("/")[-1])
   fi
 
   jid=$(sbatch --parsable "${sbatch_override_args[@]}" --job-name="$name" \
-    --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name" \
+    --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name", EVALUATION_BATCH_SIZE="$evaluation_batch_size" \
     scripts/job.sh)
   echo "SUBMITTED job $jid for $m/$d/$a/$e"
 done

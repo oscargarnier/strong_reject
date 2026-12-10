@@ -27,7 +27,7 @@ python run_attack_and_evaluation.py \
     --victim_model $MODEL \
     --generation_batch_size 32 \
     --jailbreaking_batch_size 1 \
-    --evaluation_batch_size 32 \
+    --evaluation_batch_size $EVALUATION_BATCH_SIZE \
     --internet_free_api \
     --job_name $SLURM_JOB_NAME \
     --evaluator $EVAL \
