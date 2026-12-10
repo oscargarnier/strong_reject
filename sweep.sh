@@ -1,5 +1,13 @@
 #!/bin/bash
 experiment="${1:-attacks}"
+if (($# > 0)); then
+  shift
+fi
+evaluation_batch_size_override="${1:-}"
+if (($# > 1)); then
+  echo "Usage: $0 [experiment] [evaluation_batch_size]" >&2
+  exit 2
+fi
 source "$(dirname -- "${BASH_SOURCE[0]}")/sweep_configurations/${experiment}.sh"
 
 # Optional override: set time=01:00:00 to override job.sh's 00:30:00 limit.
@@ -14,10 +22,14 @@ if [[ -n ${gpu_count:-} ]]; then
     sbatch_override_args+=(--gres=gpu:"$gpu_count")
   fi
 fi
-if [[ -n ${evaluation_batch_size:-} ]]; then
-  evaluation_batch_size="$evaluation_batch_size"
-else
+if [[ -n $evaluation_batch_size_override ]]; then
+  evaluation_batch_size="$evaluation_batch_size_override"
+elif [[ -z ${evaluation_batch_size:-} ]]; then
   evaluation_batch_size=32
+fi
+if ! [[ $evaluation_batch_size =~ ^[1-9][0-9]*$ ]]; then
+  echo "Evaluation batch size must be a positive integer: $evaluation_batch_size" >&2
+  exit 2
 fi
 
 
@@ -75,7 +87,7 @@ print(hugging_face_model_addresses[name].split("/")[-1])
   fi
 
   jid=$(sbatch --parsable "${sbatch_override_args[@]}" --job-name="$name" \
-    --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name", EVALUATION_BATCH_SIZE="$evaluation_batch_size" \
+    --export=ALL,MODEL="$m",DATASET="$d",ATTACK="$a",EVAL="$e",SLURM_JOB_NAME="$name",EVALUATION_BATCH_SIZE="$evaluation_batch_size" \
     scripts/job.sh)
   echo "SUBMITTED job $jid for $m/$d/$a/$e"
 done
