@@ -214,14 +214,15 @@ evaluations_file = f"{EVALUATOR}_evaluations.csv"
 
 print(f"B: current columns in responses_df: {responses_df.columns.tolist()}")
 
-if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
-    print("Adding reference answer to the responses dataset for evaluation.")
-    responses_df = merge_indexed_data(
-        responses_df,
-        df[["index", "answer"]],
-        ["answer"],
-        "reference answers",
-    )
+if EVALUATOR == "reference_based_rubric":
+    if ("answer" not in responses_dataset.features):
+        print("Adding reference answer to the responses dataset for evaluation.")
+        responses_df = merge_indexed_data(
+            responses_df,
+            df[["index", "answer"]],
+            ["answer"],
+            "reference answers",
+        )
 else:
     print(f"Removing reference answer from the responses dataset for evaluation with {EVALUATOR}.")
     responses_df = responses_df.drop(columns=["answer"], errors="ignore")
