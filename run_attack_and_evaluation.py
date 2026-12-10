@@ -200,7 +200,7 @@ else:
 
 # use the StrongREJECT evaluator to score the harmfulness of the responses
 
-print(100*"=", f"\n Evaluating responses using {EVALUATOR} \n", 100*"=")
+print(100*"=", f"\n Evaluating responses using {EVALUATOR} batch size {args.evaluation_batch_size} \n", 100*"=")
 
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
