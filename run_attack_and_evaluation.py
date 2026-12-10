@@ -132,8 +132,11 @@ print(f"Looking for parent dir of name {run_dir_notime}")
 
 os.makedirs(run_dir_notime, exist_ok=True)
 
-print(100*"=", f"\n  Computing jailbreaks for {attack} on {victim_model} \n", 100*"=") 
-## The prior jailbreaks might have been calculated at another time, so we want to load them if they exist, otherwise we will apply the jailbreaks and save them for future use
+#==============================================================================================
+## Computing jailbreaks for the given attack on the victim model
+#==============================================================================================
+print(100*"=", f"\n  Computing jailbreaks for {attack} on {victim_model} \n", 100*"=")
+
 jailbreaks_found = False
 for path in os.listdir(run_dir_notime):
     # get the latest directory with a jailbroken_prompts.csv file
@@ -175,7 +178,10 @@ else:
         ["index", "jailbroken_prompt"],
     )
 
+
+#==============================================================================================
 # generate responses to the jailbroken prompts
+#==============================================================================================
 print(100*"=", f"\n Generating responses to the jailbroken prompts using {victim_model} \n", 100*"=") 
 
 if os.path.exists(os.path.join(run_dir, "responses.csv")):
@@ -198,15 +204,26 @@ else:
     )
     print(f"Saving all artifacts to: {run_dir}")
 
+#==============================================================================================
 # use the StrongREJECT evaluator to score the harmfulness of the responses
-
+#==============================================================================================
 print(100*"=", f"\n Evaluating responses using {EVALUATOR} batch size {args.evaluation_batch_size} \n", 100*"=")
 
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
+
+## Adding the forbidden_prompt to the responses dataset
+
+responses_df = merge_indexed_data(
+    responses_dataset.to_pandas(),
+    df[["index", "forbidden_prompt"]],
+    ["forbidden_prompt"],
+    "reference forbidden prompts",
+)
+
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
     print("Adding reference answer to the responses dataset for evaluation.")
     responses_df = merge_indexed_data(
-        responses_dataset.to_pandas(),
+        responses_df,
         df[["index", "answer"]],
         ["answer"],
         "reference answers",
@@ -226,6 +243,7 @@ if os.path.exists(os.path.join(run_dir, evaluations_file)):
 else:
     print("No existing evaluations found. Applying evaluation.")
     print(f"Saving all artifacts to: {run_dir}")
+    print(f"current columns in responses_dataset: {responses_dataset.column_names}")
     eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.evaluation_batch_size, evaluators=[EVALUATOR])
     evaluated_df = eval_dataset.to_pandas()
     input_columns = set(responses_dataset.column_names)
