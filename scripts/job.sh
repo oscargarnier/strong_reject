@@ -14,6 +14,8 @@
 #SBATCH --error=logs/%x_%j.out
 
 
+EVALUATION_BATCH_SIZE=${EVALUATION_BATCH_SIZE:-32}
+
 # Load your environment (adjust to your cluster)
 source $WORKDIR/envs/strong_env/bin/activate
 echo "Running on $(hostname), partition $SLURM_JOB_PARTITION"
