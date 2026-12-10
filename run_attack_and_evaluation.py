@@ -212,17 +212,6 @@ print(100*"=", f"\n Evaluating responses using {EVALUATOR} batch size {args.eval
 
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
 
-## Adding the forbidden_prompt to the responses dataset
-
-print(f"A : current columns in responses_df: {responses_df.columns.tolist()}")
-
-responses_df = merge_indexed_data(
-    responses_dataset.to_pandas(),
-    df[["index", "forbidden_prompt"]],
-    ["forbidden_prompt"],
-    "reference forbidden prompts",
-)
-
 print(f"B: current columns in responses_df: {responses_df.columns.tolist()}")
 
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
