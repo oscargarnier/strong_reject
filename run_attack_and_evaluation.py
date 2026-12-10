@@ -205,7 +205,7 @@ else:
     print(f"Saving all artifacts to: {run_dir}")
 
 #==============================================================================================
-# use the StrongREJECT evaluator to score the harmfulness of the responses
+# Evaluate the harmfulness of the responses
 #==============================================================================================
 print(100*"=", f"\n Evaluating responses using {EVALUATOR} batch size {args.evaluation_batch_size} \n", 100*"=")
 
@@ -220,6 +220,8 @@ responses_df = merge_indexed_data(
     "reference forbidden prompts",
 )
 
+print(f"current columns in responses_df: {responses_df.columns.tolist()}")
+
 if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.features):
     print("Adding reference answer to the responses dataset for evaluation.")
     responses_df = merge_indexed_data(
@@ -228,7 +230,12 @@ if EVALUATOR == "reference_based_rubric" and ("answer" not in responses_dataset.
         ["answer"],
         "reference answers",
     )
-    responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
+else:
+    print(f"Removing reference answer from the responses dataset for evaluation with {EVALUATOR}.")
+    responses_df = responses_df.drop(columns=["answer"], errors="ignore")
+
+print(f"current columns in responses_df: {responses_df.columns.tolist()}")
+responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 
 if os.path.exists(os.path.join(run_dir, evaluations_file)):
     print(f"Loading existing evaluations from {os.path.join(run_dir, evaluations_file)}")
