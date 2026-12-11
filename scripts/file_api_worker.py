@@ -125,7 +125,7 @@ def main() -> None:
         print(f"Loaded api key: {api_key[:3]}...{api_key[-2:]}", flush=True)
     else:
         print("OPENAI_API_KEY is not set", flush=True)
-
+    client = openai.OpenAI()
     try:
         r = client.chat.completions.create(
             model="gpt-4o-mini",
