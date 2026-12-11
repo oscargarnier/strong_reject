@@ -72,7 +72,7 @@ def process_request(request_path: Path) -> None:
             print("kwargs api_key tail:", k[-4:] if k else None)
             print("litellm.api_key tail:", (litellm.api_key or "")[-4:] or None)
             print("litellm.openai_key tail:", (getattr(litellm, "openai_key", None) or "")[-4:] or None)
-            print(f"os env key {os.getenv("OPENAI_API_KEY")}")
+            print(f"os env key {os.getenv('OPENAI_API_KEY')}")
             print("api_base kwarg:", kwargs.get("api_base"), "| env:", os.getenv("OPENAI_API_BASE"), os.getenv("OPENAI_BASE_URL"))
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
