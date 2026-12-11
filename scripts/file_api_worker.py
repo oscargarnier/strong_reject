@@ -74,6 +74,17 @@ def process_request(request_path: Path) -> None:
             print("litellm.openai_key tail:", (getattr(litellm, "openai_key", None) or "")[-4:] or None)
             print(f"os env key {os.getenv('OPENAI_API_KEY')}")
             print("api_base kwarg:", kwargs.get("api_base"), "| env:", os.getenv("OPENAI_API_BASE"), os.getenv("OPENAI_BASE_URL"))
+            try:
+
+                client = openai.OpenAI()
+                r = client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[{"role": "user", "content": "Say hi"}],
+                    max_tokens=5,
+                )
+                print("OK:", r.choices[0].message.content)
+            except Exception as e:
+                print("FAILED:", type(e).__name__, e)
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
             )
@@ -134,8 +145,9 @@ def main() -> None:
         print(f"Loaded api key: {api_key[:3]}...{api_key[-2:]}", flush=True)
     else:
         print("OPENAI_API_KEY is not set", flush=True)
-    client = openai.OpenAI()
     try:
+
+        client = openai.OpenAI()
         r = client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[{"role": "user", "content": "Say hi"}],
