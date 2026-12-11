@@ -78,7 +78,7 @@ def process_request(request_path: Path) -> None:
 
                 client = openai.OpenAI()
                 r = client.chat.completions.create(
-                    model="gpt-4o-mini",
+                    model="openai/gpt-6-luna",
                     messages=[{"role": "user", "content": "Say hi"}],
                     max_tokens=5,
                 )
