@@ -82,6 +82,7 @@ def request(operation: str, payload: dict[str, Any]) -> Any:
     )
 
     deadline = time.monotonic() + _timeout
+    print(f"Looking for response at {response_path}")
     while time.monotonic() < deadline:
         if response_path.exists():
             response = _read_json(response_path)
