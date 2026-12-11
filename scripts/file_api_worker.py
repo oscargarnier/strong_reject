@@ -65,6 +65,7 @@ def process_request(request_path: Path) -> None:
             )
             result = [response.choices[0].message.content for response in responses]
         elif operation == "completion":
+            print(f"Processing completion request: api key: {os.getenv('OPENAI_API_KEY')}", flush=True)
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
             )
