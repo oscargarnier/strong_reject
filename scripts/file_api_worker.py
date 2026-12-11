@@ -65,7 +65,15 @@ def process_request(request_path: Path) -> None:
             )
             result = [response.choices[0].message.content for response in responses]
         elif operation == "completion":
-            print(f"Processing completion request: api key: {os.getenv('OPENAI_API_KEY')}", flush=True)
+            kwargs = payload.get("kwargs", {})
+            k = kwargs.get("api_key")
+            print("pid:", os.getpid())
+            print("kwargs api_key tail:", k[-4:] if k else None)
+            print("litellm.api_key tail:", (litellm.api_key or "")[-4:] or None)
+            print("litellm.openai_key tail:", (getattr(litellm, "openai_key", None) or "")[-4:] or None)
+            env = os.getenv("OPENAI_API_KEY")
+            print("env tail:", env[-4:] if env else None)
+            print("api_base kwarg:", kwargs.get("api_base"), "| env:", os.getenv("OPENAI_API_BASE"), os.getenv("OPENAI_BASE_URL"))
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
             )
