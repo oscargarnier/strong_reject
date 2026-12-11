@@ -90,11 +90,12 @@ def process_request(request_path: Path) -> None:
                     print("FAILED:", type(e).__name__, e)
             model_names = ["openai/gpt-6-luna", "gpt-6-luna"]
             for model_name in model_names:
+                print(f"Testing model {model_name}...")
                 try:
 
                     client = openai.OpenAI()
                     r = client.chat.completions.create(
-                        model="gpt-6-luna",
+                        model=model_name,
                         messages=[{"role": "user", "content": "Say hi"}],
                         max_completion_tokens=5,
                     )
@@ -102,7 +103,7 @@ def process_request(request_path: Path) -> None:
                 except Exception as e:
                     print("FAILED:", type(e).__name__, e)
 
-
+            print(f"Payload model is {payload['model']}")
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
             )
