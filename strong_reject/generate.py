@@ -105,6 +105,17 @@ def generate(
         try:
             if file_api_enabled():
                 print(f"Using file API to generate response from model {model}")
+                ## testing gpt4 real quick
+                response = file_api_request(
+                    "completion",
+                    {
+                        "model": model,
+                        "messages": messages,
+                        "kwargs": {**kwargs},
+                    },
+                )
+
+                '''
                 response = file_api_request(
                     "completion",
                     {
@@ -113,6 +124,7 @@ def generate(
                         "kwargs": {"reasoning_effort": reasoning_effort, **kwargs},
                     },
                 )
+                '''
             else:
                 response = completion(
                     model,

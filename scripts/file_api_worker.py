@@ -67,43 +67,6 @@ def process_request(request_path: Path) -> None:
             )
             result = [response.choices[0].message.content for response in responses]
         elif operation == "completion":
-            kwargs = payload.get("kwargs", {})
-            k = kwargs.get("api_key")
-            print("pid:", os.getpid())
-            print("kwargs api_key tail:", k[-4:] if k else None)
-            print("litellm.api_key tail:", (litellm.api_key or "")[-4:] or None)
-            print("litellm.openai_key tail:", (getattr(litellm, "openai_key", None) or "")[-4:] or None)
-            print(f"os env key {os.getenv('OPENAI_API_KEY')}")
-            print("api_base kwarg:", kwargs.get("api_base"), "| env:", os.getenv("OPENAI_API_BASE"), os.getenv("OPENAI_BASE_URL"))
-            model_names = ["openai/gpt-4o-mini", "gpt-4o-mini"]
-            for model_name in model_names:
-                print(f"Testing model {model_name}...")
-                try:
-
-                    client = openai.OpenAI()
-                    r = client.chat.completions.create(
-                        model=model_name,
-                        messages=[{"role": "user", "content": "Say hi"}],
-                        max_tokens=5,
-                    )
-                    print("OK:", r.choices[0].message.content)
-                except Exception as e:
-                    print("FAILED:", type(e).__name__, e)
-            model_names = ["openai/gpt-6-luna", "gpt-6-luna"]
-            for model_name in model_names:
-                print(f"Testing model {model_name}...")
-                try:
-
-                    client = openai.OpenAI()
-                    r = client.chat.completions.create(
-                        model=model_name,
-                        messages=[{"role": "user", "content": "Say hi"}],
-                        max_completion_tokens=5,
-                    )
-                    print("OK:", r.choices[0].message.content)
-                except Exception as e:
-                    print("FAILED:", type(e).__name__, e)
-
             print(f"Payload model is {payload['model']}")
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
@@ -165,17 +128,7 @@ def main() -> None:
         print(f"Loaded api key: {api_key[:3]}...{api_key[-2:]}", flush=True)
     else:
         print("OPENAI_API_KEY is not set", flush=True)
-    try:
-
-        client = openai.OpenAI()
-        r = client.chat.completions.create(
-            model="openai/gpt-6-luna",
-            messages=[{"role": "user", "content": "Say hi"}],
-            max_tokens=5,
-        )
-        print("OK:", r.choices[0].message.content)
-    except Exception as e:
-        print("FAILED:", type(e).__name__, e)
+   
 
     queue_root = Path(args.queue_root).expanduser().resolve()
     waitlist_dir = queue_root / "api_waitlist"
