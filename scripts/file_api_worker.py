@@ -126,6 +126,16 @@ def main() -> None:
     else:
         print("OPENAI_API_KEY is not set", flush=True)
 
+    try:
+        r = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "user", "content": "Say hi"}],
+            max_tokens=5,
+        )
+        print("OK:", r.choices[0].message.content)
+    except Exception as e:
+        print("FAILED:", type(e).__name__, e)
+
     queue_root = Path(args.queue_root).expanduser().resolve()
     waitlist_dir = queue_root / "api_waitlist"
     waitlist_dir.mkdir(parents=True, exist_ok=True)
