@@ -22,6 +22,9 @@ small_alloc:
 	--threads-per-core=1 \
 	--time=01:00:00
 
+log_in_to_alloc:
+	srun --jobid=<JOBID> --overlap --gres=gpu:1 --pty bash
+
 launch_attacks:
 	while read -r atk; do sbatch slurm_scripts/$${atk}_sample.sbatch; done < slurm_scripts/current_attacks.txt
 uncensored_sample:
