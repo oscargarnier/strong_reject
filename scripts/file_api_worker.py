@@ -25,6 +25,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from litellm import batch_completion, completion
 import litellm
+litellm.drop_params = True
 import openai
 
 
