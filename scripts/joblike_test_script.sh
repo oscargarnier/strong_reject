@@ -23,9 +23,11 @@ export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFO
 
 python run_attack_and_evaluation.py \
     --attack pair \
-    --dataset_file data/strong_reject10.csv \
-    --victim_model vicuna7 \
-    --batch_size 1 \
+    --dataset_file data/strong_reject313.csv \
+    --victim_model llama3 \
+    --generation_batch_size 32 \
+    --jailbreaking_batch_size 1 \
+    --evaluation_batch_size 1 \
     --internet_free_api \
     --job_name joblike_test \
     --evaluator reference_based_rubric

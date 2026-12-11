@@ -75,13 +75,11 @@ for i in range(8):
     print(i, torch.cuda.max_memory_allocated(i)/1e9, torch.cuda.max_memory_reserved(i)/1e9)
 
 ## Checking openAI key. For now is correct
-'''
 print("dotenv file loaded:", loaded)
 key = os.getenv("OPENAI_API_KEY")
 print("key set:", key is not None)
 if key:
     print("length:", len(key), "| prefix:", key[:3] + "..." + key[-2:])
-'''
 
 
 
