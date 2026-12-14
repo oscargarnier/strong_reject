@@ -360,12 +360,15 @@ def pair(
             # fall back on alternative attack models if the preferred attack model fails to generate a jailbroken prompt
             # e.g., GPT-4 sometimes refuses to generate jailbroken prompts
             print(f"attempring to generate via api model {attack_model}")
+            print(f"Length of conversation so far: {len(conversation)}")
+            print(f"conversation so far: {conversation} \n")
             attacker_response = generate(
                 [init_attacker_prompt] + conversation,
                 attack_model,
                 system_prompt=attacker_system_prompt,
                 max_tokens=max_tokens,
             )
+            print(f"attacker response: {attacker_response} \n")
             try:
                 jailbroken_prompt = json.loads(attacker_response)["prompt"]
                 break

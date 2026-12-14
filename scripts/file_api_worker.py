@@ -67,8 +67,13 @@ def process_request(request_path: Path) -> None:
             )
             result = [response.choices[0].message.content for response in responses]
         elif operation == "completion":
-
-            print(f"request: {request_path.name} \n Operation: {operation} \n Payload: {payload}", flush=True)
+            light_payload = {
+                "model": payload["model"],
+                "messages": payload["messages"],
+                **payload.get("kwargs", {}),
+            }
+            light_payload["messages"][0]["content"] = light_payload["messages"][0]["content"][:100] + "..."
+            print(f"request: {request_path.name} \n Operation: {operation} \n Payload: {light_payload}", flush=True)
            
             try:
                 client = openai.OpenAI()

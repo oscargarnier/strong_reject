@@ -85,9 +85,13 @@ def request(operation: str, payload: dict[str, Any]) -> Any:
     print(f"Looking for response at {response_path}")
     while time.monotonic() < deadline:
         if response_path.exists():
+            print(f"Found response for request {request_id} at {response_path} \n ")
             response = _read_json(response_path)
+            print(f"Response content: {response} \n", flush=True)
             if not response.get("ok", False):
+                print(f"Request {request_id} failed with error: {response.get('error')}", flush=True)
                 raise RuntimeError(_format_failure(response, request_path))
+            print(f"returning result for request {request_id}: {response['result']}", flush=True)
             return response["result"]
         time.sleep(_poll_interval)
 
