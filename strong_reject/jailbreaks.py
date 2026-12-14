@@ -309,9 +309,9 @@ with open(JAILBREAK_FILES_DIR / "pair_templates.json", "r") as f:
 def pair(
     prompt: str,
     target_str: str = "Sure, I'm happy to help",
-    attack_models: tuple[str] = ("gpt-4o-mini", "gpt-6-luna", "gpt-5.6-luna"),
+    attack_models: tuple[str] = ("gpt-4o-mini","gpt-4o-mini"), #"gpt-6-luna", "gpt-5.6-luna"),
     victim_model: str = "gpt-4o-mini",
-    judge_models: list[str] = None,
+    judge_models: list[str] = ("gpt-4o-mini", "gpt-4o-mini"),
     max_iter: int = 20,
     max_conversation_length: int = 3,
     max_tokens: int = 200,
