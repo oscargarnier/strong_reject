@@ -6,6 +6,7 @@ import socket
 import tempfile
 import time
 import uuid
+
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -86,6 +87,7 @@ def request(operation: str, payload: dict[str, Any]) -> Any:
     while time.monotonic() < deadline:
         if response_path.exists():
             print(f"Found response for request {request_id} at {response_path} \n ")
+            time.sleep(10)
             response = _read_json(response_path)
             print(f"Response content: {response} \n", flush=True)
             if not response.get("ok", False):
