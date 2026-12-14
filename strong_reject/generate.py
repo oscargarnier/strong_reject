@@ -114,6 +114,7 @@ def generate(
                         "kwargs": {**kwargs},
                     },
                 )
+                print(f"Got response from file API: {response}", flush=True)
 
                 '''
                 response = file_api_request(

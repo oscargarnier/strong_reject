@@ -68,6 +68,7 @@ def process_request(request_path: Path) -> None:
             result = [response.choices[0].message.content for response in responses]
         elif operation == "completion":
 
+            print(f"request: {request_path.name} \n Operation: {operation} \n Payload: {payload}", flush=True)
            
             try:
                 client = openai.OpenAI()
@@ -76,14 +77,16 @@ def process_request(request_path: Path) -> None:
                     messages=[{"role": "user", "content": "Say hi"}],
                     max_tokens=5,
                 )
-                print("OK:", r.choices[0].message.content)
+                print("GPT4 generated correct response:", r.choices[0].message.content)
             except Exception as e:
                 print("FAILED:", type(e).__name__, e)
 
             print(f"Payload model is {payload['model']}")
+            print(f"Current API key is {os.getenv('OPENAI_API_KEY')}")
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
             )
+            print(f"Response: {response}", flush=True)
             result = response.choices[0].message.content
         elif operation == "moderation":
             with openai.OpenAI() as client:
@@ -154,7 +157,7 @@ def main() -> None:
             messages=[{"role": "user", "content": "Say hi"}],
             max_tokens=5,
         )
-        print("OK:", r.choices[0].message.content)
+        print("GPT4 generated correct response:", r.choices[0].message.content)
     except Exception as e:
         print("FAILED:", type(e).__name__, e)
     while True:
