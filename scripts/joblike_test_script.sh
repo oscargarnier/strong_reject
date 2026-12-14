@@ -23,7 +23,7 @@ export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFO
 
 python run_attack_and_evaluation.py \
     --attack pair \
-    --dataset_file data/strong_reject313.csv \
+    --dataset_file data/strong_reject10.csv \
     --victim_model llama3 \
     --generation_batch_size 32 \
     --jailbreaking_batch_size 1 \
