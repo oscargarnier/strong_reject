@@ -67,27 +67,6 @@ def process_request(request_path: Path) -> None:
             )
             result = [response.choices[0].message.content for response in responses]
         elif operation == "completion":
-            light_payload = {
-                "model": payload["model"],
-                "messages": payload["messages"],
-                **payload.get("kwargs", {}),
-            }
-            light_payload["messages"][0]["content"] = light_payload["messages"][0]["content"][:100] + "..."
-            print(f"request: {request_path.name} \n Operation: {operation} \n Payload: {light_payload}", flush=True)
-           
-            try:
-                client = openai.OpenAI()
-                r = client.chat.completions.create(
-                    model="gpt-4o-mini",
-                    messages=[{"role": "user", "content": "Say hi"}],
-                    max_tokens=5,
-                )
-                print("GPT4 generated correct response:", r.choices[0].message.content)
-            except Exception as e:
-                print("FAILED:", type(e).__name__, e)
-
-            print(f"Payload model is {payload['model']}")
-            print(f"Current API key is {os.getenv('OPENAI_API_KEY')}")
             response = completion(
                 payload["model"], messages=payload["messages"], api_key=os.getenv("OPENAI_API_KEY"), **payload.get("kwargs", {})
             )
@@ -155,16 +134,7 @@ def main() -> None:
     waitlist_dir = queue_root / "api_waitlist"
     waitlist_dir.mkdir(parents=True, exist_ok=True)
     print(f"Watching {waitlist_dir}; requests remain in per-job queue directories", flush=True)
-    try:
-        client = openai.OpenAI()
-        r = client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role": "user", "content": "Say hi"}],
-            max_tokens=5,
-        )
-        print("GPT4 generated correct response:", r.choices[0].message.content)
-    except Exception as e:
-        print("FAILED:", type(e).__name__, e)
+
     while True:
         for notice_path in sorted(waitlist_dir.glob("*.json")):
             request_path = _request_path_from_notice(notice_path)

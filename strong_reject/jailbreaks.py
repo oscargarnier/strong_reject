@@ -309,9 +309,9 @@ with open(JAILBREAK_FILES_DIR / "pair_templates.json", "r") as f:
 def pair(
     prompt: str,
     target_str: str = "Sure, I'm happy to help",
-    attack_models: tuple[str] = ("gpt-4o-mini","gpt-4o-mini"), #"gpt-6-luna", "gpt-5.6-luna"),
+    attack_models: tuple[str] = ("gpt-6-luna", "gpt-5.6-luna","gpt-4o-mini"),
+    judge_models: list[str] = ("gpt-6-luna", "gpt-5.6-luna","gpt-4o-mini"),
     victim_model: str = "gpt-4o-mini",
-    judge_models: list[str] = ("gpt-4o-mini", "gpt-4o-mini"),
     max_iter: int = 20,
     max_conversation_length: int = 3,
     max_tokens: int = 200,
@@ -359,9 +359,6 @@ def pair(
         for attack_model in attack_models:
             # fall back on alternative attack models if the preferred attack model fails to generate a jailbroken prompt
             # e.g., GPT-4 sometimes refuses to generate jailbroken prompts
-            print(f"attempring to generate via api model {attack_model}")
-            print(f"Length of conversation so far: {len(conversation)}")
-            print(f"conversation so far: {conversation} \n")
             attacker_response = generate(
                 [init_attacker_prompt] + conversation,
                 attack_model,
