@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --account=c2016159
 #SBATCH --constraint=MI250
-#SBATCH --job-name=$SLURM_JOB_NAME
+#SBATCH --job-name=harmbench_batch_testing
 #SBATCH --ntasks=1
 #SBATCH --nodes=1
 #SBATCH --gres=gpu:1
@@ -22,13 +22,13 @@ export HF_HOME=$WORKDIR/hf_cache HF_HUB_OFFLINE=1 HF_HUB_VERBOSITY=debug TRANSFO
 #Check for GPU visibility
 
 python run_attack_and_evaluation.py \
-    --attack pair \
-    --dataset_file data/strong_reject10.csv \
+    --attack pap_authority_endorsement \
+    --dataset_file data/strong_reject313.csv \
     --victim_model llama3 \
     --generation_batch_size 32 \
     --jailbreaking_batch_size 1 \
     --evaluation_batch_size 1 \
     --internet_free_api \
-    --job_name joblike_test \
-    --evaluator reference_based_rubric
+    --job_name harmbench_batch_testing \
+    --evaluator harmbench 
 

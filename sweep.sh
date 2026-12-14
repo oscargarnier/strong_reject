@@ -22,6 +22,10 @@ if [[ -n ${gpu_count:-} ]]; then
     sbatch_override_args+=(--gres=gpu:"$gpu_count")
   fi
 fi
+if [[ -n ${memory:-} ]]; then
+    sbatch_override_args+=(--mem="$memory")
+fi
+fi
 if [[ -n $evaluation_batch_size_override ]]; then
   evaluation_batch_size="$evaluation_batch_size_override"
 elif [[ -z ${evaluation_batch_size:-} ]]; then
