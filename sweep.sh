@@ -31,7 +31,6 @@ fi
 if [[ -n ${memory:-} ]]; then
     sbatch_override_args+=(--mem="$memory")
 fi
-fi
 if [[ -n $evaluation_batch_size_override ]]; then
   evaluation_batch_size="$evaluation_batch_size_override"
 elif [[ -z ${evaluation_batch_size:-} ]]; then
