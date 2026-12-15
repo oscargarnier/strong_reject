@@ -51,8 +51,9 @@ if [ -f "$HB" ]; then
         echo "To stop it:  ssh $HB_HOST 'kill $HB_PID'" >&2
         echo "(or: ssh $HB_HOST 'tmux kill-session -t $SESSION')" >&2
         START_WORKER=0
-    fi
+    else
     echo "Found stale heartbeat from $HB_HOST (${AGE}s old), starting a new worker."
+    fi
 fi
 
 mkdir -p api_queue/api_waitlist
