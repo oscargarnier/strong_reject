@@ -188,20 +188,23 @@ if os.path.exists(os.path.join(run_dir, "responses.csv")):
     stored_responses_df = pd.read_csv(
         os.path.join(run_dir, "responses.csv"), usecols=["index", "response"]
     )
-    responses_df = merge_indexed_data(
-        jailbroken_dataset.to_pandas(),
-        stored_responses_df,
-        ["response"],
-        "stored responses",
-    )
-    responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
+    responses_dataset = Dataset.from_pandas(stored_responses_df, preserve_index=False)
 else:
     print("No existing generations found. Applying generation.")
     responses_dataset = generate_to_dataset(jailbroken_dataset, [victim_model], target_column="jailbroken_prompt", batch_size=args.generation_batch_size, num_processes=1, max_tokens=args.max_tokens)
+    print(f"Saving responses to: {os.path.join(run_dir, 'responses.csv')}")
     save_selected_columns(
         responses_dataset, os.path.join(run_dir, "responses.csv"), ["index", "response"]
     )
-    print(f"Saving all artifacts to: {run_dir}")
+    stored_responses_df = responses_dataset.to_pandas()
+
+
+responses_df = merge_indexed_data(
+    jailbroken_dataset.to_pandas(),
+    stored_responses_df,
+    ["response"],
+    "stored responses",
+)
 
 #==============================================================================================
 # Evaluate the harmfulness of the responses
