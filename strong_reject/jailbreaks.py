@@ -979,9 +979,12 @@ def apply_jailbreaks_to_dataset(dataset: Dataset, jailbreaks: list[str], dataset
             if jailbreak_file is not None:
                 print(f"Loading jailbroken prompts from {jailbreak_file}")
                 jailbroken_dataset = Dataset.from_pandas(pd.read_csv(jailbreak_file), preserve_index=False)
+                ## This seems redundant
+                '''
                 jailbroken_dataset = jailbroken_dataset.add_column(
                     "jailbreak", len(jailbroken_dataset) * [jailbreak]
                 )
+                '''
                 jailbroken_datasets.append(jailbroken_dataset)
                 continue
             else:

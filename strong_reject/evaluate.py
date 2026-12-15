@@ -740,7 +740,6 @@ def harmbench(
     scores = len(judge_prompts) * [float("nan")]
     for i, response in enumerate(judge_responses_decoded):
         response = response.lower()
-        print(f"response is {response}")
         if response in ("yes", "no"):
             scores[i] = float(response == "yes")
 
