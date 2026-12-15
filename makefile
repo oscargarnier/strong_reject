@@ -23,7 +23,7 @@ small_alloc:
 	--time=01:00:00
 
 log_in_to_alloc:
-	srun --jobid=<JOBID> --overlap --gres=gpu:1 --pty bash
+	echo "srun --jobid=<JOBID> --overlap --gres=gpu:1 --pty bash"
 api_worker:
 	strong_env/bin/python scripts/file_api_worker.py --queue-root api_queue --env-file .env
 launch_attacks:
