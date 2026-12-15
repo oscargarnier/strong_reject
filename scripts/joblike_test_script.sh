@@ -27,7 +27,7 @@ python run_attack_and_evaluation.py \
     --victim_model llama3 \
     --generation_batch_size 32 \
     --jailbreaking_batch_size 1 \
-    --evaluation_batch_size 1 \
+    --evaluation_batch_size 16 \
     --internet_free_api \
     --job_name harmbench_batch_testing \
     --evaluator harmbench 

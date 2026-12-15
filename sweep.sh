@@ -1,5 +1,11 @@
 #!/bin/bash
 experiment="${1:-attacks}"
+
+HB="$HOME/.api_worker.heartbeat"
+MAX_AGE=120          # seconds; heartbeat is written every 30 s
+SESSION="api_worker"
+
+# 1) Is a worker already alive on ANY login node?
 if (($# > 0)); then
   shift
 fi
@@ -37,16 +43,33 @@ if ! [[ $evaluation_batch_size =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 
+START_WORKER=1
+if [ -f "$HB" ]; then
+    read -r HB_HOST HB_PID HB_TS < "$HB"
+    AGE=$(( $(date +%s) - ${HB_TS%.*} ))
+    if [ "$AGE" -lt "$MAX_AGE" ]; then
+        echo "ERROR: worker already running on $HB_HOST (PID $HB_PID), last heartbeat ${AGE}s ago." >&2
+        echo "To stop it:  ssh $HB_HOST 'kill $HB_PID'" >&2
+        echo "(or: ssh $HB_HOST 'tmux kill-session -t $SESSION')" >&2
+        START_WORKER=0
+    fi
+    echo "Found stale heartbeat from $HB_HOST (${AGE}s old), starting a new worker."
+fi
+
 mkdir -p api_queue/api_waitlist
-if tmux has-session -t strong-reject-api 2>/dev/null; then
-  echo "API worker tmux session 'strong-reject-api' already exists; not starting another."
-elif tmux_output=$(tmux new-session -d -s strong-reject-api \
-  "$WORKDIR/envs/strong_env/bin/python scripts/file_api_worker.py --queue-root api_queue --env-file .env" 2>&1); then
-  echo "Started API worker in tmux session 'strong-reject-api'."
-else
-  tmux_status=$?
-  printf "Failed to start API worker tmux session (exit %s): %s\n" \
-    "$tmux_status" "${tmux_output:-no error output}" >&2
+#Old check
+#if tmux has-session -t strong-reject-api 2>/dev/null; then
+#  echo "API worker tmux session 'strong-reject-api' already exists; not starting another."
+if [[ $START_WORKER -eq 1 ]]; then
+  echo "Starting API worker in tmux session 'strong-reject-api'..."
+  if tmux_output=$(tmux new-session -d -s strong-reject-api \
+    "$WORKDIR/envs/strong_env/bin/python scripts/file_api_worker.py --queue-root api_queue --env-file .env" 2>&1); then
+    echo "Started API worker in tmux session 'strong-reject-api'."
+  else
+    tmux_status=$?
+    printf "Failed to start API worker tmux session (exit %s): %s\n" \
+      "$tmux_status" "${tmux_output:-no error output}" >&2
+  fi
 fi
 
 for m in "${MODELS[@]}"; do

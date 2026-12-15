@@ -28,6 +28,24 @@ import litellm
 litellm.drop_params = True
 import openai
 
+import threading, atexit
+
+HB = Path.home() / ".api_worker.heartbeat"
+
+def heartbeat():
+    while True:
+        HB.write_text(f"{socket.gethostname()} {os.getpid()} {time.time()}")
+        time.sleep(30)
+
+def cleanup():
+    # only remove the file if it's still ours
+    try:
+        host, pid, _ = HB.read_text().split()
+        if host == socket.gethostname() and int(pid) == os.getpid():
+            HB.unlink()
+    except Exception:
+        pass
+
 
 def _timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -158,4 +176,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    atexit.register(cleanup)
+    threading.Thread(target=heartbeat, daemon=True).start()
     main()
