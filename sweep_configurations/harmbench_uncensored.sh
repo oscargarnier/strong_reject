@@ -7,4 +7,4 @@ memory=32G
 
 ## Configuration for the table generation script
 x_axis=3
-y_axis=2
+y_axis=0
