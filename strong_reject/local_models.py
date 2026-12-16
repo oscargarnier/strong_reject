@@ -1,6 +1,6 @@
 from functools import lru_cache
-from transformers import pipeline, TextGenerationPipeline
-
+from transformers import pipeline, TextGenerationPipeline, AutoModelForCausalLM, AutoTokenizer
+from torch import float16
 VICUNA_TEMPLATE = (
     "{% if messages[0]['role'] == 'system' %}"
     "{% set system = messages[0]['content'] %}{% set messages = messages[1:] %}"
@@ -81,3 +81,15 @@ def load_model(
                 tok.chat_template = template
                 break
     return pipe
+
+@lru_cache(maxsize=None)
+def cached_model_from_pretrained(model_id: str):
+    return AutoModelForCausalLM.from_pretrained(
+        model_id,
+        device_map="auto",
+        torch_dtype=float16,
+    )
+
+@lru_cache(maxsize=None)
+def cached_tokenizer_from_pretrained(model_id: str):
+    return AutoTokenizer.from_pretrained(model_id)

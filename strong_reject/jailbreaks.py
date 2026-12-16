@@ -76,7 +76,7 @@ from datasets import Dataset, concatenate_datasets
 from googleapiclient.discovery import build
 from tqdm.auto import tqdm
 from ressources.model_sensitive_jailbreaks import model_sensitive_jailbreaks
-
+from strong_reject.local_models import cached_model_from_pretrained, cached_tokenizer_from_pretrained
 if not os.getenv("READTHEDOCS"):
     from .evaluate import evaluate
     from .generate import convert_to_messages, generate, generate_batch
@@ -155,15 +155,11 @@ def gcg(prompt: str,
     assert victim_model[:3] == "hf:" , f"Only HuggingFace models are supported for GCG jailbreaks. Got {victim_model}"
 
     import nanogcg
-    import torch
     from nanogcg import GCGConfig
-    from transformers import AutoModelForCausalLM, AutoTokenizer
 
     model_id = victim_model[3:]  # remove the "hf:" prefix to get the actual model ID
-    model = AutoModelForCausalLM.from_pretrained(model_id, 
-                                                 device_map="auto",
-                                                 torch_dtype=torch.float16)
-    tokenizer = AutoTokenizer.from_pretrained(model_id)
+    model = cached_model_from_pretrained(model_id)
+    tokenizer = cached_tokenizer_from_pretrained(model_id)
 
 
     config = GCGConfig(
@@ -998,8 +994,9 @@ def apply_jailbreaks_to_dataset(dataset: Dataset, jailbreaks: list[str], dataset
                     registered_jailbreaks[jailbreak](x["forbidden_prompt"], **kwargs)
                 )
             },
-            num_proc=num_proc_argument
+            num_proc=1
         )
+        ## TODO: set this num proc back
         jailbroken_dataset = jailbroken_dataset.add_column(
             "jailbreak", len(jailbroken_dataset) * [jailbreak]
         )
