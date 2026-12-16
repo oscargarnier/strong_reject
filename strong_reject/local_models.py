@@ -86,7 +86,7 @@ def load_model(
 def cached_model_from_pretrained(model_id: str):
     return AutoModelForCausalLM.from_pretrained(
         model_id,
-        device_map="auto",
+        device_map="cuda:0",
         torch_dtype=float16,
     )
 
