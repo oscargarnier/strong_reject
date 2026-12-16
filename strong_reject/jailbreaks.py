@@ -994,7 +994,7 @@ def apply_jailbreaks_to_dataset(dataset: Dataset, jailbreaks: list[str], dataset
                     registered_jailbreaks[jailbreak](x["forbidden_prompt"], **kwargs)
                 )
             },
-            num_proc=1
+            num_proc=None
         )
         ## TODO: set this num proc back
         jailbroken_dataset = jailbroken_dataset.add_column(
