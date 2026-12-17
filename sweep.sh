@@ -21,6 +21,10 @@ sbatch_override_args=()
 if [[ -n ${time:-} ]]; then
   sbatch_override_args+=(--time="$time")
 fi
+if [[ -n ${not_for_launch:-} ]]; then
+  echo "Config is not for launch, exiting." >&2
+  exit 1
+fi
 if [[ -n ${gpu_count:-} ]]; then
   if [[ $gpu_count == 0 ]]; then
     sbatch_override_args+=(--gres=NONE --constraint=GENOA)
