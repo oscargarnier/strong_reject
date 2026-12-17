@@ -5,7 +5,6 @@ logs/
 results/
 strong_env
 api_queue
-tables/
 repo-backup.git
 logs.bak
 logs
