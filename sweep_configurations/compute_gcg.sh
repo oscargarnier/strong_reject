@@ -6,4 +6,4 @@ time=06:00:00
 
 ## Configuration for the table generation script
 x_axis=3
-y_axis=2
+y_axis=0
