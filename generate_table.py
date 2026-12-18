@@ -110,7 +110,7 @@ def main(models, datasets, attacks, evaluators, x_axis, y_axis, table_name):
             evaluator = x_value if x_axis == 3 else y_value if y_axis == 3 else evaluators[0]
             latex_table_text += f" & {table_dictionary[f'{model}_{dataset}_{attack}_{evaluator}']}"
         latex_table_text += "\\\\\n"
-    latex_table_text += "\\end{tabular}\n"
+    latex_table_text += "\\end{tabular}\n \\end{table}\n"
 
 
     with open(f"tables/{table_name}.tex", "w") as f:
