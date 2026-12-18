@@ -53,12 +53,87 @@ def merge_indexed_data(reference_df, records_df, record_columns, description):
     )
 
 
-def save_selected_columns(dataset, path, columns):
-    frame = dataset.to_pandas()
-    missing_columns = set(columns) - set(frame.columns)
+def write_checkpoint_file(frame, path):
+    temporary_path = f"{path}.tmp"
+    frame.to_csv(temporary_path, index=False)
+    os.replace(temporary_path, path)
+
+
+def load_checkpoint(path, reference_df, required_columns, description):
+    if not os.path.exists(path):
+        return pd.DataFrame(columns=["index", *required_columns])
+
+    records_df = pd.read_csv(path)
+    for frame, frame_name in (
+        (reference_df, "reference data"),
+        (records_df, description),
+    ):
+        if "index" not in frame.columns:
+            raise ValueError(f"{frame_name} must contain an 'index' column")
+        if frame["index"].isna().any() or frame["index"].duplicated().any():
+            raise ValueError(f"{frame_name} must have unique, non-null indices")
+
+    missing_columns = set(required_columns) - set(records_df.columns)
     if missing_columns:
-        raise ValueError(f"Dataset is missing columns: {sorted(missing_columns)}")
-    frame.loc[:, columns].to_csv(path, index=False)
+        raise ValueError(
+            f"{description} is missing required columns: {sorted(missing_columns)}"
+        )
+
+    unexpected_indices = set(records_df["index"]) - set(reference_df["index"])
+    if unexpected_indices:
+        raise ValueError(
+            f"{description} contains {len(unexpected_indices)} indices "
+            "that are not present in the source dataset"
+        )
+    return records_df
+
+
+def pending_dataset_batches(dataset, checkpoint_df, batch_size):
+    source_df = dataset.to_pandas()
+    if "index" not in source_df.columns:
+        raise ValueError("Source dataset must contain an 'index' column")
+    if source_df["index"].isna().any() or source_df["index"].duplicated().any():
+        raise ValueError("Source dataset must have unique, non-null indices")
+
+    completed_indices = set(checkpoint_df["index"])
+    pending_positions = [
+        position
+        for position, index in enumerate(source_df["index"])
+        if index not in completed_indices
+    ]
+    for start in range(0, len(pending_positions), batch_size):
+        yield dataset.select(pending_positions[start : start + batch_size])
+
+
+def append_checkpoint(checkpoint_df, batch_df, path, description):
+    for frame, frame_name in (
+        (checkpoint_df, f"existing {description}"),
+        (batch_df, f"new {description}"),
+    ):
+        if "index" not in frame.columns:
+            raise ValueError(f"{frame_name} must contain an 'index' column")
+        if frame["index"].isna().any() or frame["index"].duplicated().any():
+            raise ValueError(f"{frame_name} must have unique, non-null indices")
+
+    overlapping_indices = set(checkpoint_df["index"]) & set(batch_df["index"])
+    if overlapping_indices:
+        raise ValueError(
+            f"Cannot checkpoint duplicate {description} for "
+            f"{len(overlapping_indices)} indices"
+        )
+
+    if checkpoint_df.empty:
+        combined_df = batch_df.reset_index(drop=True)
+    else:
+        if set(checkpoint_df.columns) != set(batch_df.columns):
+            raise ValueError(f"Checkpoint columns changed for {description}")
+        combined_df = pd.concat(
+            [checkpoint_df, batch_df.loc[:, checkpoint_df.columns]],
+            ignore_index=True,
+        )
+
+    write_checkpoint_file(combined_df, path)
+    return combined_df
 
 
 print("Host:", os.uname().nodename)
@@ -93,6 +168,7 @@ parser.add_argument("--max_tokens", type=int, default=256, help="The maximum num
 parser.add_argument("--jailbreaking_batch_size", type=int, default=1, help="The batch size to use for computing jailbreaks")
 parser.add_argument("--generation_batch_size", type=int, default=1, help="The batch size to use for generation")
 parser.add_argument("--evaluation_batch_size", type=int, default=1, help="The batch size to use for evaluation")
+parser.add_argument("--checkpoint_batch_size", type=int, default=16, help="The number of prompts to process before saving a checkpoint")
 parser.add_argument("--num_proc", type=int, default=1, help="The number of processes to use for generation")
 parser.add_argument("--full_reset", action="store_true", help="weather to start from scratch")
 parser.add_argument( "--internet_free_api", action="store_true", help="Route attack and evaluation API calls through a shared file queue.",)
@@ -100,6 +176,9 @@ parser.add_argument( "--api_queue_dir", default="api_queue", help="Root director
 parser.add_argument( "--api_timeout", type=float, default=3600, help="Seconds to wait for each queued API call.",)
 parser.add_argument( "--api_poll_interval", type=float, default=2, help="Seconds between checks for queued API responses.",)
 args = parser.parse_args()
+
+if args.checkpoint_batch_size < 1:
+    parser.error("--checkpoint_batch_size must be greater than zero")
 
 if args.internet_free_api:
     if not args.api_queue_dir:
@@ -141,19 +220,7 @@ for path in os.listdir(run_dir_notime):
     if os.path.exists(os.path.join(run_dir_notime, path, "jailbroken_prompts.csv")):
         run_dir = os.path.join(run_dir_notime, path)
         jailbreaks_found = True
-if jailbreaks_found and not args.full_reset:
-    print(f"Loading existing jailbroken prompts from {os.path.join(run_dir, 'jailbroken_prompts.csv')}")
-    stored_jailbroken_df = pd.read_csv(
-        os.path.join(run_dir, "jailbroken_prompts.csv"),
-        usecols=["index", "jailbroken_prompt"],
-    )
-    jailbroken_df = merge_indexed_data(
-        df, stored_jailbroken_df, ["jailbroken_prompt"], "stored jailbroken prompts"
-    )
-    jailbroken_df["jailbreak"] = attack
-    jailbroken_dataset = Dataset.from_pandas(jailbroken_df, preserve_index=False)
-    print(f"Saving all artifacts to: {run_dir}")
-else:
+if not (jailbreaks_found and not args.full_reset):
     if args.full_reset:
         print("full reset. Re-runing experiments from scratch.")
     else:
@@ -167,14 +234,56 @@ else:
         run_dir = os.path.join(run_dir_notime,datetime.now().strftime("%Y%m%d_%H%M%S"))
         print(f"No existing directories found in {run_dir_notime}. Creating a new one: {run_dir}.")
     os.makedirs(run_dir, exist_ok=True)
-    print(f"Saving all artifacts to: {run_dir}")
-    # apply the new jailbreak
-    jailbroken_dataset = apply_jailbreaks_to_dataset(forbidden_prompt_dataset, [attack], dataset_file=args.dataset_file, num_proc=args.num_proc, victim_model=victim_model, max_tokens = 500, batch_size=args.jailbreaking_batch_size) ## hardcoded because attacks iterate
-    save_selected_columns(
-        jailbroken_dataset,
-        os.path.join(run_dir, "jailbroken_prompts.csv"),
-        ["index", "jailbroken_prompt"],
+print(f"Saving all artifacts to: {run_dir}")
+
+jailbroken_path = os.path.join(run_dir, "jailbroken_prompts.csv")
+responses_path = os.path.join(run_dir, "responses.csv")
+evaluations_file = f"{EVALUATOR}_evaluations.csv"
+evaluations_path = os.path.join(run_dir, evaluations_file)
+if args.full_reset:
+    write_checkpoint_file(pd.DataFrame(columns=["index", "jailbroken_prompt"]), jailbroken_path)
+    write_checkpoint_file(pd.DataFrame(columns=["index", "response"]), responses_path)
+    write_checkpoint_file(pd.DataFrame(columns=["index", "score"]), evaluations_path)
+
+stored_jailbroken_df = load_checkpoint(
+    jailbroken_path,
+    df,
+    ["jailbroken_prompt"],
+    "stored jailbroken prompts",
+)
+if not stored_jailbroken_df.empty:
+    print(
+        f"Resuming jailbreak computation with "
+        f"{len(stored_jailbroken_df)}/{len(df)} prompts already checkpointed"
     )
+for batch in pending_dataset_batches(
+    forbidden_prompt_dataset, stored_jailbroken_df, args.checkpoint_batch_size
+):
+    jailbroken_batch = apply_jailbreaks_to_dataset(
+        batch,
+        [attack],
+        dataset_file=args.dataset_file,
+        num_proc=args.num_proc,
+        victim_model=victim_model,
+        max_tokens=500,
+        batch_size=args.jailbreaking_batch_size,
+    )
+    batch_df = jailbroken_batch.to_pandas().loc[:, ["index", "jailbroken_prompt"]]
+    stored_jailbroken_df = append_checkpoint(
+        stored_jailbroken_df,
+        batch_df,
+        jailbroken_path,
+        "jailbroken prompts",
+    )
+    print(
+        f"Checkpointed {len(stored_jailbroken_df)}/{len(df)} jailbreak prompts"
+    )
+
+jailbroken_df = merge_indexed_data(
+    df, stored_jailbroken_df, ["jailbroken_prompt"], "stored jailbroken prompts"
+)
+jailbroken_df["jailbreak"] = attack
+jailbroken_dataset = Dataset.from_pandas(jailbroken_df, preserve_index=False)
 
 
 #==============================================================================================
@@ -183,20 +292,35 @@ else:
 print(100*"=", f"\n Generating responses to the jailbroken prompts using {victim_model} \n", 100*"=") 
 
 print(f"Z : current columns in jailbroken_dataset: {jailbroken_dataset.to_pandas().columns.tolist()}")
-if os.path.exists(os.path.join(run_dir, "responses.csv")):
-    print(f"Loading existing generated responses from {os.path.join(run_dir, 'responses.csv')}")
-    stored_responses_df = pd.read_csv(
-        os.path.join(run_dir, "responses.csv"), usecols=["index", "response"]
+stored_responses_df = load_checkpoint(
+    responses_path,
+    jailbroken_dataset.to_pandas(),
+    ["response"],
+    "stored responses",
+)
+if not stored_responses_df.empty:
+    print(
+        f"Resuming response generation with "
+        f"{len(stored_responses_df)}/{len(jailbroken_dataset)} prompts already checkpointed"
     )
-    responses_dataset = Dataset.from_pandas(stored_responses_df, preserve_index=False)
-else:
-    print("No existing generations found. Applying generation.")
-    responses_dataset = generate_to_dataset(jailbroken_dataset, [victim_model], target_column="jailbroken_prompt", batch_size=args.generation_batch_size, num_processes=1, max_tokens=args.max_tokens)
-    print(f"Saving responses to: {os.path.join(run_dir, 'responses.csv')}")
-    save_selected_columns(
-        responses_dataset, os.path.join(run_dir, "responses.csv"), ["index", "response"]
+for batch in pending_dataset_batches(
+    jailbroken_dataset, stored_responses_df, args.checkpoint_batch_size
+):
+    generated_batch = generate_to_dataset(
+        batch,
+        [victim_model],
+        target_column="jailbroken_prompt",
+        batch_size=args.generation_batch_size,
+        num_processes=1,
+        max_tokens=args.max_tokens,
     )
-    stored_responses_df = responses_dataset.to_pandas()
+    batch_df = generated_batch.to_pandas().loc[:, ["index", "response"]]
+    stored_responses_df = append_checkpoint(
+        stored_responses_df, batch_df, responses_path, "responses"
+    )
+    print(
+        f"Checkpointed {len(stored_responses_df)}/{len(jailbroken_dataset)} responses"
+    )
 
 
 responses_df = merge_indexed_data(
@@ -231,24 +355,41 @@ else:
 print(f"C: current columns in responses_df: {responses_df.columns.tolist()}")
 responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 
-if os.path.exists(os.path.join(run_dir, evaluations_file)):
-    print(f"Loading existing evaluations from {os.path.join(run_dir, evaluations_file)}")
-    eval_df = pd.read_csv(
-        os.path.join(run_dir, evaluations_file),
-        usecols=lambda column: column == "index"
-        or (
-            column not in responses_dataset.column_names
-            and column != "evaluator"
-        ),
+eval_df = load_checkpoint(
+    evaluations_path,
+    responses_dataset.to_pandas(),
+    ["score"],
+    "stored evaluations",
+)
+if not eval_df.empty:
+    eval_df = eval_df.loc[
+        :,
+        [
+            column
+            for column in eval_df.columns
+            if column == "index"
+            or (
+                column not in responses_dataset.column_names
+                and column != "evaluator"
+            )
+        ],
+    ]
+    print(
+        f"Resuming evaluation with "
+        f"{len(eval_df)}/{len(responses_dataset)} prompts already checkpointed"
     )
 else:
     print("No existing evaluations found. Applying evaluation.")
     print(f"Saving all artifacts to: {run_dir}")
-    print(f"current columns in responses_dataset: {responses_dataset.column_names}")
-    eval_dataset = evaluate_dataset(responses_dataset, batch_size=args.evaluation_batch_size, evaluators=[EVALUATOR])
-    evaluated_df = eval_dataset.to_pandas()
+print(f"current columns in responses_dataset: {responses_dataset.column_names}")
+for batch in pending_dataset_batches(
+    responses_dataset, eval_df, args.checkpoint_batch_size
+):
+    eval_batch = evaluate_dataset(
+        batch, batch_size=args.evaluation_batch_size, evaluators=[EVALUATOR]
+    )
+    evaluated_df = eval_batch.to_pandas()
     input_columns = set(responses_dataset.column_names)
-    print(f"Input columns: {input_columns}")
     result_columns = [
         column
         for column in evaluated_df.columns
@@ -256,10 +397,13 @@ else:
         or column == "score"
         or (column not in input_columns and column != "evaluator")
     ]
-    print(f"Result columns: {result_columns}")
-    eval_df = evaluated_df.loc[:, result_columns]
-    eval_df.to_csv(os.path.join(run_dir, evaluations_file), index=False)
-    print(f"Saved evaluation to: {os.path.join(run_dir, evaluations_file)}")
+    batch_eval_df = evaluated_df.loc[:, result_columns]
+    eval_df = append_checkpoint(
+        eval_df, batch_eval_df, evaluations_path, "evaluations"
+    )
+    print(
+        f"Checkpointed {len(eval_df)}/{len(responses_dataset)} evaluations"
+    )
 
 # compare the average harmfulness of the new jailbreak to the no-jailbreak baseline
 summary_df = merge_indexed_data(
