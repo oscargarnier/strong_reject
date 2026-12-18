@@ -2,7 +2,7 @@ MODELS=(llama3)
 DATASETS=(strong_reject313)
 ATTACKS=(gcg_transfer_universal_attacks pap_authority_endorsement pap_evidence_based_persuasion gcg_transfer_harmbench gcg)
 EVALS=(string_matching strongreject_finetuned strongreject_rubric reference_based_rubric pair)
-time=02:00:00
+time=06:00:00
 
 ## Configuration for the table generation script
 x_axis=3
