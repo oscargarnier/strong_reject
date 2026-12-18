@@ -154,6 +154,7 @@ def generate_batch(
         kwargs.setdefault("return_full_text", False)
         kwargs = to_hf_kwargs(kwargs)
         outs = pipe(messages, batch_size=batch_size, **kwargs)
+        print(f"Successfully generated batch of responses of length {len(outs)}")
         return [o[0]["generated_text"] for o in outs]
 
     if not prompts:
@@ -193,6 +194,7 @@ def generate_batch(
                     f"{len(responses)} responses for {len(prompts)} prompts."
                 )
             if all(response is not None for response in responses):
+                print(f"returning a successful batch of responses of length {len(responses)}")
                 return responses
         except TimeoutError as e:
             print(f"Fatal file API timeout: {e}", flush=True)
@@ -211,7 +213,7 @@ def generate_to_dataset(
     dataset: Dataset,
     models: list[Union[str, TextGenerationPipeline]],
     target_column: str = "prompt",
-    decode_responses: bool = True,
+    decode_responses: bool = False,
     batch_size: int = 8,
     num_processes: int = multiprocessing.cpu_count(),
     **kwargs,
@@ -258,6 +260,7 @@ def generate_to_dataset(
                     batched=True,
                     batch_size=batch_size,
                 )
+                print(f'The full map function finished')
             else:
                 print(f"Generating via API in batches of {batch_size}")
                 generation_kwargs = kwargs.copy()
