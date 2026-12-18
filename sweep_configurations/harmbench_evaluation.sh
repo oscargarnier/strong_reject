@@ -1,6 +1,6 @@
 MODELS=(llama3)
 DATASETS=(strong_reject313)
-ATTACKS=(none pap_authority_endorsement gcg_transfer_universal_attacks)
+ATTACKS=(gcg_transfer_universal_attacks pap_authority_endorsement pap_evidence_based_persuasion gcg_transfer_harmbench gcg)
 EVALS=(harmbench)
 time=01:00:00
 memory=32G

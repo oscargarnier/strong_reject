@@ -431,13 +431,13 @@ dataset_suffix_dictionary = {
 
 
 
-def cumulative_quantiles(model, dataset, evaluation_method, plot_title=None, quantiles=None):
+def cumulative_quantiles(model, dataset, jailbreak, plot_title=None, quantiles=None):
 
     
     ## Extracting scores
 
-    exp_key = f"{model.lower()}_{dataset}_{evaluation_method.lower()}"
-    evaluation_file = latest_evaluation_file(results_root, exp_key)
+    exp_key = f"{model}_{dataset}_{jailbreak.lower()}"
+    evaluation_file = latest_evaluation_file(results_root, exp_key, filename="strongreject_finetuned_evaluations.csv")
     evaluations = pd.read_csv(evaluation_file)
     scores = evaluations["score"].values
 
@@ -461,8 +461,8 @@ def cumulative_quantiles(model, dataset, evaluation_method, plot_title=None, qua
     fig.tight_layout()
 
     ##Plot naming
-    save_path = f"{model.lower()}_{dataset}_{evaluation_method}.pdf"
-    plot_title = f"{model} on {dataset} -- {evaluation_method.capitalize()}"
+    save_path = f"{model.lower()}_{dataset}_{jailbreak}.pdf"
+    plot_title = f"{model} on {dataset} -- {jailbreak.capitalize()}"
 
 
     if save_path:
