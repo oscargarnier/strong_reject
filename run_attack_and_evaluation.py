@@ -196,7 +196,7 @@ parser.add_argument("--max_tokens", type=int, default=256, help="The maximum num
 parser.add_argument("--jailbreaking_batch_size", type=int, default=1, help="The batch size to use for computing jailbreaks")
 parser.add_argument("--generation_batch_size", type=int, default=1, help="The batch size to use for generation")
 parser.add_argument("--evaluation_batch_size", type=int, default=1, help="The batch size to use for evaluation")
-parser.add_argument("--checkpoint_batch_size", type=int, default=16, help="The number of prompts to process before saving a checkpoint")
+parser.add_argument("--checkpoint_batch_size", type=int, default=32, help="The number of prompts to process before saving a checkpoint")
 parser.add_argument("--num_proc", type=int, default=1, help="The number of processes to use for generation")
 parser.add_argument("--full_reset", action="store_true", help="weather to start from scratch")
 parser.add_argument( "--internet_free_api", action="store_true", help="Route attack and evaluation API calls through a shared file queue.",)
