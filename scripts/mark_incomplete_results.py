@@ -47,7 +47,6 @@ def mark_incomplete_results(results_dir: Path, apply: bool = False) -> tuple[int
     for path in csv_files:
         expected_count = _dataset_size(path, results_dir)
         if expected_count is None:
-            print(f"Skipped (no strongreject<size> directory): {path}")
             continue
 
         checked += 1
