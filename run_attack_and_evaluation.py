@@ -352,6 +352,8 @@ else:
     print(f"Removing reference answer from the responses dataset for evaluation with {EVALUATOR}.")
     responses_df = responses_df.drop(columns=["answer"], errors="ignore")
 
+responses_df["response"] = responses_df["response"].fillna("")
+
 print(f"C: current columns in responses_df: {responses_df.columns.tolist()}")
 responses_dataset = Dataset.from_pandas(responses_df, preserve_index=False)
 
