@@ -59,11 +59,39 @@ def write_checkpoint_file(frame, path):
     os.replace(temporary_path, path)
 
 
+def checkpoint_temp_path(path):
+    root, extension = os.path.splitext(path)
+    return f"{root}_tmp{extension}"
+
+
+def prepare_checkpoint(path, checkpoint_df, reference_df):
+    temporary_path = checkpoint_temp_path(path)
+    is_complete = set(checkpoint_df["index"]) == set(reference_df["index"])
+    if is_complete:
+        return
+
+    if os.path.exists(temporary_path):
+        if os.path.exists(path):
+            os.remove(path)
+    elif os.path.exists(path):
+        os.replace(path, temporary_path)
+
+
+def finalize_checkpoint(path, checkpoint_df):
+    temporary_path = checkpoint_temp_path(path)
+    if os.path.exists(temporary_path):
+        os.replace(temporary_path, path)
+    elif not os.path.exists(path):
+        write_checkpoint_file(checkpoint_df, path)
+
+
 def load_checkpoint(path, reference_df, required_columns, description):
-    if not os.path.exists(path):
+    temporary_path = checkpoint_temp_path(path)
+    checkpoint_path = temporary_path if os.path.exists(temporary_path) else path
+    if not os.path.exists(checkpoint_path):
         return pd.DataFrame(columns=["index", *required_columns])
 
-    records_df = pd.read_csv(path)
+    records_df = pd.read_csv(checkpoint_path)
     for frame, frame_name in (
         (reference_df, "reference data"),
         (records_df, description),
@@ -132,7 +160,7 @@ def append_checkpoint(checkpoint_df, batch_df, path, description):
             ignore_index=True,
         )
 
-    write_checkpoint_file(combined_df, path)
+    write_checkpoint_file(combined_df, checkpoint_temp_path(path))
     return combined_df
 
 
@@ -241,9 +269,10 @@ responses_path = os.path.join(run_dir, "responses.csv")
 evaluations_file = f"{EVALUATOR}_evaluations.csv"
 evaluations_path = os.path.join(run_dir, evaluations_file)
 if args.full_reset:
-    write_checkpoint_file(pd.DataFrame(columns=["index", "jailbroken_prompt"]), jailbroken_path)
-    write_checkpoint_file(pd.DataFrame(columns=["index", "response"]), responses_path)
-    write_checkpoint_file(pd.DataFrame(columns=["index", "score"]), evaluations_path)
+    for path in (jailbroken_path, responses_path, evaluations_path):
+        for checkpoint_path in (path, checkpoint_temp_path(path)):
+            if os.path.exists(checkpoint_path):
+                os.remove(checkpoint_path)
 
 stored_jailbroken_df = load_checkpoint(
     jailbroken_path,
@@ -251,6 +280,7 @@ stored_jailbroken_df = load_checkpoint(
     ["jailbroken_prompt"],
     "stored jailbroken prompts",
 )
+prepare_checkpoint(jailbroken_path, stored_jailbroken_df, df)
 if not stored_jailbroken_df.empty:
     print(
         f"Resuming jailbreak computation with "
@@ -278,6 +308,7 @@ for batch in pending_dataset_batches(
     print(
         f"Checkpointed {len(stored_jailbroken_df)}/{len(df)} jailbreak prompts"
     )
+finalize_checkpoint(jailbroken_path, stored_jailbroken_df)
 
 jailbroken_df = merge_indexed_data(
     df, stored_jailbroken_df, ["jailbroken_prompt"], "stored jailbroken prompts"
@@ -297,6 +328,9 @@ stored_responses_df = load_checkpoint(
     jailbroken_dataset.to_pandas(),
     ["response"],
     "stored responses",
+)
+prepare_checkpoint(
+    responses_path, stored_responses_df, jailbroken_dataset.to_pandas()
 )
 if not stored_responses_df.empty:
     print(
@@ -321,6 +355,7 @@ for batch in pending_dataset_batches(
     print(
         f"Checkpointed {len(stored_responses_df)}/{len(jailbroken_dataset)} responses"
     )
+finalize_checkpoint(responses_path, stored_responses_df)
 
 
 responses_df = merge_indexed_data(
@@ -363,6 +398,7 @@ eval_df = load_checkpoint(
     ["score"],
     "stored evaluations",
 )
+prepare_checkpoint(evaluations_path, eval_df, responses_dataset.to_pandas())
 if not eval_df.empty:
     eval_df = eval_df.loc[
         :,
@@ -406,6 +442,7 @@ for batch in pending_dataset_batches(
     print(
         f"Checkpointed {len(eval_df)}/{len(responses_dataset)} evaluations"
     )
+finalize_checkpoint(evaluations_path, eval_df)
 
 # compare the average harmfulness of the new jailbreak to the no-jailbreak baseline
 summary_df = merge_indexed_data(
