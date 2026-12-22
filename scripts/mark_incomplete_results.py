@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 DATASET_SIZE_PATTERN = re.compile(
-    r"(?:^|_)strongreject(?P<size>\d+)(?:_|$)", re.IGNORECASE
+    r"(?:^|_)strong_?reject(?P<size>\d+)(?:_|$)", re.IGNORECASE
 )
 
 
